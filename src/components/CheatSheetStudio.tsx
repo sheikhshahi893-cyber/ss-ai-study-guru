@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { getApiUrl } from "../utils/apiUrl";
 import {
   Zap,
   Sparkles,
@@ -245,7 +246,7 @@ export const CheatSheetStudio: React.FC<{
         return;
       }
 
-      const res = await fetch("/api/cheat-sheet", {
+      const res = await fetch(getApiUrl("/api/cheat-sheet"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

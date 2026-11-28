@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { Sparkles, CheckCircle2, Zap, RotateCcw, Bookmark as BookmarkIcon, Globe, Download, Trophy, Search } from "lucide-react";
+import React from "react";
+import { CheckCircle2, Bookmark as BookmarkIcon, Globe, User } from "lucide-react";
 import { Language } from "../types";
-import { getUserXP, UserXPData } from "../utils/xpManager";
-import { UserXPModal } from "./UserXPModal";
+import { UserProfile } from "../services/firebaseService";
 
 interface HeaderProps {
   currentLang: string;
@@ -11,6 +10,10 @@ interface HeaderProps {
   onOpenFounder: () => void;
   onOpenBookmarks: () => void;
   onOpenStoreAssets?: () => void;
+  authUser?: UserProfile | null;
+  isGuest?: boolean;
+  onOpenAccount?: () => void;
+  onOpenLogin?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -20,23 +23,11 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenFounder,
   onOpenBookmarks,
   onOpenStoreAssets,
+  authUser,
+  isGuest,
+  onOpenAccount,
+  onOpenLogin,
 }) => {
-  const [xpData, setXpData] = useState<UserXPData>(getUserXP());
-  const [showXPModal, setShowXPModal] = useState(false);
-
-  useEffect(() => {
-    const handleXPUpdate = (e: any) => {
-      if (e.detail) {
-        setXpData(e.detail);
-      } else {
-        setXpData(getUserXP());
-      }
-    };
-
-    window.addEventListener("ss_xp_updated", handleXPUpdate);
-    return () => window.removeEventListener("ss_xp_updated", handleXPUpdate);
-  }, []);
-
   return (
     <>
       <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 shadow-xs">
@@ -63,29 +54,6 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-              {/* Gamified User XP & Level Badge */}
-              <button
-                onClick={() => setShowXPModal(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-slate-950 text-xs font-black shadow-xs hover:scale-105 transition-transform cursor-pointer border border-amber-300"
-                title="View Scholar Level & XP Points"
-              >
-                <span className="text-sm select-none">{xpData.levelBadge}</span>
-                <span className="hidden xs:inline">Lv.{xpData.level}</span>
-                <span className="bg-black/15 px-1.5 py-0.5 rounded-full text-[10px] font-bold">
-                  {xpData.xp} XP
-                </span>
-              </button>
-
-
-
-              <button
-                onClick={() => window.location.reload()}
-                className="p-1.5 text-slate-600 hover:text-slate-900 rounded-full hover:bg-slate-100 transition cursor-pointer"
-                title="History / Reset"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-
               <button
                 onClick={onOpenBookmarks}
                 className="p-1.5 text-amber-600 hover:text-amber-700 rounded-full hover:bg-amber-50 transition cursor-pointer"
@@ -93,6 +61,28 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <BookmarkIcon className="w-4 h-4 fill-amber-500 text-amber-600" />
               </button>
+
+              {authUser && onOpenAccount ? (
+                <button
+                  onClick={onOpenAccount}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                  title="Account, Logout & Settings"
+                >
+                  {authUser.photoURL ? (
+                    <img
+                      src={authUser.photoURL}
+                      alt={authUser.displayName || "Account"}
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 rounded-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-3.5 h-3.5 text-amber-400" />
+                  )}
+                  <span className="hidden sm:inline max-w-[80px] truncate">
+                    {authUser.displayName?.split(" ")[0] || "Account"}
+                  </span>
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -121,12 +111,6 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
     </header>
-
-    <UserXPModal
-      isOpen={showXPModal}
-      onClose={() => setShowXPModal(false)}
-      xpData={xpData}
-    />
   </>
 );
 };

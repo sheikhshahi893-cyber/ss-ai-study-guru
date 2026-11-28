@@ -1,5 +1,5 @@
 import React from "react";
-import { X, CheckCircle2, Award, Zap, Shield, Bookmark as BookmarkIcon, Download, Smartphone } from "lucide-react";
+import { X, CheckCircle2, Award, Zap, Shield, Bookmark as BookmarkIcon, Download, Smartphone, Trash2, Users, ExternalLink } from "lucide-react";
 import { initialNotebook } from "../data/initialNotebook";
 
 export const FounderModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
@@ -102,98 +102,137 @@ export const PrivacyModal: React.FC<{ isOpen: boolean; onClose: () => void }> = 
 }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-white space-y-4 max-h-[85vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+      <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-2xl text-slate-900 space-y-4 max-h-[88vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-              <Shield className="w-5 h-5 text-amber-400" />
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
+              <Shield className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <h3 className="font-extrabold text-base text-white">Privacy Policy & Safety Terms</h3>
-              <p className="text-xs text-slate-400">S.S AI Study Guru & Legal Hub • Founder: SHAHID AHMAD SHEIKH</p>
+              <h3 className="font-extrabold text-base text-slate-950">Privacy Policy & Safety Terms</h3>
+              <p className="text-xs text-slate-500">S.S AI Study Guru (com.ss.aistudyguruapp) • Founder: SHAHID AHMAD SHEIKH</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+            className="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition cursor-pointer"
+            aria-label="Close Privacy Policy"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Policy Body */}
-        <div className="space-y-3.5 text-xs text-slate-300 overflow-y-auto custom-scrollbar flex-1 pr-1 leading-relaxed">
-          {/* Section 1: Zero Data Selling */}
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>1. Zero Personal Data Selling (ڈیٹا کی عدم فروخت)</span>
+        <div className="space-y-3 text-xs text-slate-700 overflow-y-auto custom-scrollbar flex-1 pr-1 leading-relaxed">
+          {/* Section 1: Information Collected & Firebase */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>1. Data Collection, Firebase & Guest Storage</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              S.S AI Study Guru strictly does not sell, rent, trade, or share user personal data, homework photos, search queries, or contact details with any third-party advertisers or data brokers. Your privacy is 100% protected.
+            <p className="text-slate-600 text-[11.5px] leading-relaxed">
+              <strong>Registered Accounts:</strong> When you register or sign in (Email or Google Sign-In via Firebase Authentication), we store your <strong>Display Name</strong>, <strong>Email Address</strong>, <strong>User ID (uid)</strong>, optional <strong>Profile Photo</strong>, study progress (<strong>XP, level, streak</strong>), and saved <strong>Bookmarks</strong> in protected Cloud Firestore.
+            </p>
+            <p className="text-slate-600 text-[11.5px] leading-relaxed">
+              <strong>Guest Mode:</strong> Exploring as Guest keeps temporary notes and preferences locally in your device browser storage (<code className="bg-amber-50 text-amber-900 px-1 rounded">localStorage</code>) without creating a server account.
             </p>
           </div>
 
-          {/* Section 2: Local Device Storage */}
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center gap-2 text-blue-400 font-bold text-sm">
-              <Zap className="w-4 h-4" />
-              <span>2. Local Device Storage (فون کی اپنی پرائیویٹ میموری)</span>
+          {/* Section 2: Camera, Voice & Encrypted AI */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-blue-700 font-bold text-sm">
+              <Zap className="w-4 h-4 shrink-0" />
+              <span>2. Camera, Microphone & AI Processing</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              All saved study bookmarks, Q&A notes, custom petitions, and flashcards are stored locally inside your device's private browser memory (<code className="text-amber-400">localStorage</code>) and are never uploaded to public servers.
+            <p className="text-slate-600 text-[11.5px] leading-relaxed">
+              Camera access (Homework Scanner) and Microphone access (Voice Search) activate strictly on your explicit tap — never in the background. Queries and scans travel over encrypted HTTPS/TLS solely to generate answers and are not sold or published.
             </p>
           </div>
 
-          {/* Section 3: Camera & Voice Permissions */}
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center gap-2 text-purple-400 font-bold text-sm">
-              <Shield className="w-4 h-4" />
-              <span>3. Camera & Microphone Usage</span>
+          {/* Section 3: Zero Data Selling & Google AdMob */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-purple-700 font-bold text-sm">
+              <Shield className="w-4 h-4 shrink-0" />
+              <span>3. Zero Data Selling & Google AdMob Disclosure</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              Camera access is strictly utilized only when you choose to scan a textbook or homework question. Microphone access is used purely for real-time speech-to-text typing of questions and citizen grievances.
+            <p className="text-slate-600 text-[11.5px] leading-relaxed">
+              <strong>Zero Data Selling:</strong> S.S AI Study Guru <strong>NEVER</strong> sells, rents, or trades user personal data to data brokers or marketers.
+            </p>
+            <p className="text-slate-600 text-[11.5px] leading-relaxed">
+              <strong>Google AdMob (pub-4927952652296520):</strong> To keep features free, the app displays Banner, Interstitial, and Rewarded ads via Google AdMob, which may use Android Advertising ID (AAID) and device diagnostics. You can reset or delete your Advertising ID anytime in Android <em>Settings &gt; Google &gt; Ads</em>.
             </p>
           </div>
 
-          {/* Section 4: Citizen Justice & Legal Shield */}
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-              <Award className="w-4 h-4" />
-              <span>4. Constitutional Right & Legal Disclaimer</span>
+          {/* Section 4: Account Deletion & User Rights */}
+          <div className="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-rose-800 font-bold text-sm">
+              <Trash2 className="w-4 h-4 shrink-0" />
+              <span>4. Account Deletion & User Data Rights</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              Citizen grievance drafts and administrative notices are generated in exercise of constitutional rights under Articles 14, 19(1)(a), and 21 of the Constitution of India and Consumer Protection Act 2019 as self-help petition formats.
+            <p className="text-rose-950 text-[11.5px] leading-relaxed">
+              You can permanently delete your account and associated Cloud Firestore profile (Name, Email, XP, Level, Streak, and Bookmarks) anytime directly inside the app via <strong>Account Settings &rarr; Delete Account</strong>, or by emailing{" "}
+              <a href="mailto:sheikhshahi893@gmail.com" className="underline font-bold text-rose-900">
+                sheikhshahi893@gmail.com
+              </a>.
             </p>
           </div>
 
-          {/* Section 5: Non-Affiliation, Government & Trademark Disclaimer (Google Play Compliant) */}
-          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-              <Shield className="w-4 h-4" />
-              <span>5. Non-Affiliation & Copyright Transparency (حقوق و لاتعلقی)</span>
+          {/* Section 5: Children's Privacy */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-indigo-700 font-bold text-sm">
+              <Users className="w-4 h-4 shrink-0" />
+              <span>5. Children&apos;s Privacy</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              <strong>Non-Government Entity:</strong> S.S AI Study Guru is an independent private educational and productivity app created by SHAHID AHMAD SHEIKH. It is NOT affiliated with, sponsored by, or an official representative of any government department, JKBOSE, CBSE, NCERT, or judicial court. All legal procedures, CPC draft outlines, and syllabus summaries are public domain educational reference materials.
-            </p>
-            <p className="text-slate-400 text-[10px] leading-relaxed">
-              <strong>Trademarks:</strong> All educational board names (JKBOSE, CBSE) and academic curriculum references are used purely for informational routing and student study guidance.
+            <p className="text-slate-600 text-[11.5px] leading-relaxed">
+              We do not knowingly collect personal information from children under 13 without parental consent. Parents may email{" "}
+              <a href="mailto:sheikhshahi893@gmail.com" className="text-amber-800 underline font-semibold">
+                sheikhshahi893@gmail.com
+              </a>{" "}
+              for immediate removal of any child&apos;s account data.
             </p>
           </div>
 
-          {/* Footer Contact */}
-          <div className="pt-2 text-center text-[11px] text-slate-400 border-t border-slate-800/80">
-            Official Developer Contact: <a href="mailto:sheikhshahi893@gmail.com" className="text-amber-400 font-bold hover:underline">sheikhshahi893@gmail.com</a>
+          {/* Section 6: Non-Affiliation, Constitutional & Legal Disclaimer */}
+          <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
+              <Award className="w-4 h-4 shrink-0" />
+              <span>6. Non-Affiliation & Legal / Study Disclaimer</span>
+            </div>
+            <p className="text-slate-700 text-[11.5px] leading-relaxed">
+              <strong>Non-Government Entity:</strong> S.S AI Study Guru is an independent private educational platform founded by SHAHID AHMAD SHEIKH. It is NOT affiliated with or endorsed by any government department, JKBOSE, CBSE, NCERT, or judicial court.
+            </p>
+            <p className="text-slate-600 text-[11px] leading-relaxed">
+              <strong>Legal & Study Templates:</strong> Citizen grievance drafts (Articles 14, 19, 21 &amp; Consumer Protection Act 2019), Civil Court CPC formats, and AI study notes are educational/self-help reference materials only. Consult a qualified advocate before court filings.
+            </p>
+          </div>
+
+          {/* Footer Contact & Full Policy Link */}
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-200">
+            <span>
+              Official Contact:{" "}
+              <a href="mailto:sheikhshahi893@gmail.com" className="text-amber-800 font-bold hover:underline">
+                sheikhshahi893@gmail.com
+              </a>
+            </span>
+            <a
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-amber-800 font-bold hover:underline"
+            >
+              <span>Full Privacy Policy Page</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
 
           {/* Action Button to return to app */}
           <button
             onClick={onClose}
-            className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs py-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer mt-1"
           >
-            <span>🚀 Open S.S AI Study Guru App (ہوم اسکرین پر جائیں)</span>
+            <span>Open S.S AI Study Guru App</span>
           </button>
         </div>
       </div>

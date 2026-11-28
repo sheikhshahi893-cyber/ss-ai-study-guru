@@ -1,0 +1,10 @@
+# S.S AI Study Guru Robots.txt
+# Founded by Shahid Ahmad Sheikh
+
+User-agent: *
+Allow: /
+Allow: /privacy.html
+Allow: /offline.html
+Allow: /manifest.json
+
+Sitemap: https://ai-assistant-660206054433.asia-southeast1.run.app/sitemap.xml

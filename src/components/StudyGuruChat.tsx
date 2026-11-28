@@ -11,8 +11,6 @@ import {
   Mic,
   MicOff,
   GraduationCap,
-  Crown,
-  Award,
   ArrowUp,
   Building2,
   Scale,
@@ -33,6 +31,7 @@ import {
 } from "lucide-react";
 import { Language } from "../types";
 import { streamStudyGuru } from "../utils/aiEngine";
+import { getApiUrl } from "../utils/apiUrl";
 import { FormattedResponse } from "./FormattedResponse";
 import { HandwrittenAnswerModal } from "./HandwrittenAnswerModal";
 import { RewardedAdModal } from "./RewardedAdModal";
@@ -153,7 +152,7 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
       );
 
       try {
-        const response = await fetch("/api/generate-image", {
+        const response = await fetch(getApiUrl("/api/generate-image"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ prompt: textToSend })
@@ -385,47 +384,8 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
       {/* Initial Landing Hero View when no messages */}
       {messages.length === 0 ? (
         <div className="space-y-4 pt-1">
-          {/* Founder Official Platform Card */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#120f0d] via-[#1c140e] to-[#2b180a] p-5 sm:p-6 border border-amber-500/25 text-white shadow-xl">
-            <div className="flex items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-400 p-0.5 flex items-center justify-center shadow-lg shrink-0">
-                <div className="w-full h-full bg-amber-500 rounded-[14px] flex items-center justify-center text-slate-950">
-                  <Crown className="w-7 h-7 fill-slate-950 text-slate-950" />
-                </div>
-              </div>
-
-              <div className="flex-1 min-w-0 space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-amber-400 uppercase tracking-widest">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>OFFICIAL AI EDUCATIONAL PLATFORM</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                  Welcome to S.S AI Study Guru
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-300">
-                  Created & Founded by{" "}
-                  <span className="text-amber-400 font-bold underline decoration-amber-400/60 underline-offset-2">
-                    SHAHID AHMAD SHEIKH
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-300 text-xs font-semibold shadow-inner">
-                <Award className="w-3.5 h-3.5 text-amber-400" />
-                <span>Verified Creator</span>
-              </div>
-            </div>
-          </div>
-
           {/* Centered Hero Tagline & Subheading */}
           <div className="text-center space-y-3 py-2 sm:py-3">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-950 text-xs font-bold uppercase tracking-wider shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>EXPERT STUDY ASSISTANT • SIMPLE {activeLangObj.name.toUpperCase()}</span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
               Padhaai Made{" "}
               <span className="font-serif italic font-normal text-amber-900">
@@ -436,53 +396,6 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
             <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed px-2">
               Ask any complex topic, get homework solved step-by-step, or generate quick quizzes with fun real-world {activeLangObj.name} examples!
             </p>
-
-            {/* Feature Pills */}
-            <div className="flex items-center justify-center flex-wrap gap-2 text-xs font-medium text-slate-600 pt-1">
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                <Zap className="w-3.5 h-3.5 text-emerald-600 fill-emerald-500" />
-                <span>&lt;4s Lightning Fast</span>
-              </span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200/60">
-                <span>💡 {activeLangObj.name} Analogies</span>
-              </span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200/60">
-                <span>🎯 Exam-Ready Steps</span>
-              </span>
-            </div>
-
-            {/* Quick Action Buttons */}
-            <div className="flex items-center justify-center flex-wrap gap-2 pt-2">
-              {onSelectTab && (
-                <button
-                  onClick={() => onSelectTab("cheat_sheet")}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-xs font-black shadow-md hover:scale-105 transition cursor-pointer ring-2 ring-amber-400/50"
-                >
-                  <Zap className="w-3.5 h-3.5 fill-slate-950" />
-                  <span>🔥 5-Minute Exam Cheat Sheet (Live)</span>
-                </button>
-              )}
-              <button
-                onClick={() => handleSend("Explain in simple terms with easy everyday examples: ")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-bold hover:bg-amber-50 hover:border-amber-300 transition shadow-2xs cursor-pointer"
-              >
-                <span>💡 Samjhao / Explain</span>
-              </button>
-              <button
-                onClick={() => handleSend("Solve this problem step by step with formulas: ")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-bold hover:bg-amber-50 hover:border-amber-300 transition shadow-2xs cursor-pointer"
-              >
-                <span>📐 Solve Karo / Solution</span>
-              </button>
-              <button
-                onClick={() => handleSend("Generate 5 important MCQs with answers and explanations for: ")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-bold hover:bg-amber-50 hover:border-amber-300 transition shadow-2xs cursor-pointer"
-              >
-                <span>🎯 5 MCQs Generator</span>
-              </button>
-            </div>
           </div>
 
           {/* Search / Input Box Card */}
@@ -507,19 +420,6 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
                   <Zap className="w-3 h-3 text-emerald-600 fill-emerald-600" />
                   <span>Turbo Speed</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setUseGoogleSearch((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold transition cursor-pointer border ${
-                    useGoogleSearch
-                      ? "bg-blue-600 text-white border-blue-600 shadow-2xs ring-2 ring-blue-300"
-                      : "bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
-                  }`}
-                  title="Google Search Grounding for up-to-date live data"
-                >
-                  <Globe className="w-3 h-3" />
-                  <span>{useGoogleSearch ? "Google Search: Active" : "Google Search"}</span>
-                </button>
                 <span className="text-xs font-medium text-slate-400">
                   {activeLangObj.nativeName}
                 </span>

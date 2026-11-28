@@ -631,7 +631,129 @@ async function startServer() {
     next();
   });
 
-  // Explicitly serve public assets with CORS for PWABuilder and App Store crawlers
+  const resolveCanonicalBaseUrl = (req: express.Request): string => {
+    const CANONICAL_PROD_URL = "https://ai-assistant-660206054433.asia-southeast1.run.app";
+    const proto = (req.headers["x-forwarded-proto"] as string)?.split(",")[0] || req.protocol || "https";
+    const host = (req.get("host") || "").trim();
+    const envUrl = (process.env.APP_URL || "").trim().replace(/\/$/, "");
+
+    if (host && !host.startsWith("localhost") && !host.startsWith("127.0.0.1") && !host.includes("ais-dev-") && !host.includes("ais-pre-")) {
+      return `${proto}://${host}`.replace(/\/$/, "");
+    }
+    if (envUrl && !envUrl.includes("ais-dev-") && !envUrl.includes("ais-pre-")) {
+      return envUrl;
+    }
+    return CANONICAL_PROD_URL;
+  };
+
+  // Dynamic robots.txt matching active/canonical host for Google Search Console
+  app.get("/robots.txt", (req, res) => {
+    const baseUrl = resolveCanonicalBaseUrl(req);
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(`# S.S AI Study Guru Robots.txt
+# Founded by Shahid Ahmad Sheikh
+
+User-agent: *
+Allow: /
+Allow: /privacy.html
+Allow: /privacy-policy
+Allow: /offline.html
+Allow: /manifest.json
+
+Sitemap: ${baseUrl}/sitemap.xml
+`);
+  });
+
+  // Dynamic XML Sitemap for Google Search indexing (includes main app + corporate pages)
+  app.get("/sitemap.xml", (req, res) => {
+    const baseUrl = resolveCanonicalBaseUrl(req);
+    const today = new Date().toISOString().split("T")[0];
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${baseUrl}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=home</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=about</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=founder</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=products</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=solutions</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=technology</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=partnerships</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=investors</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=careers</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=company&amp;page=contact</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/privacy-policy</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/privacy.html</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>`);
+  });
+
   // Explicitly serve public assets with CORS for PWABuilder and App Store crawlers
   const publicPath = path.join(process.cwd(), "public");
   app.use(express.static(publicPath, {
@@ -1352,57 +1474,11 @@ Citizen Grievance / Problem:
     }
   });
 
-  // Public Privacy Policy HTML Page for Google Play Store compliance
+  // Public Privacy Policy HTML Page for Google Play Store compliance (serves unified public/privacy.html)
   app.get("/privacy-policy", (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - S.S AI Study Guru</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: #0f172a; color: #f8fafc; line-height: 1.6; padding: 24px 16px; margin: 0; }
-    .container { max-width: 800px; margin: 0 auto; background: #1e293b; border-radius: 16px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; }
-    h1 { color: #f59e0b; margin-top: 0; font-size: 26px; border-bottom: 2px solid #334155; padding-bottom: 12px; }
-    h2 { color: #38bdf8; font-size: 18px; margin-top: 24px; }
-    p, li { color: #cbd5e1; font-size: 14px; }
-    .badge { display: inline-block; background: #059669; color: #fff; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: bold; margin-bottom: 16px; }
-    .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #334155; font-size: 12px; color: #94a3b8; text-align: center; }
-    a { color: #f59e0b; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <span class="badge">100% Safe & Verified</span>
-    <h1>Privacy Policy & Terms of Service</h1>
-    <p><strong>Application:</strong> S.S AI Study Guru (com.ss.aistudyguruapp)</p>
-    <p><strong>Founder & Developer:</strong> Shahid Ahmad Sheikh</p>
-    <p><strong>Contact Email:</strong> <a href="mailto:sheikhshahi893@gmail.com">sheikhshahi893@gmail.com</a></p>
-    <p><strong>Last Updated:</strong> September 2026</p>
-
-    <h2>1. Introduction & Mission</h2>
-    <p>S.S AI Study Guru is an intelligent educational and knowledge platform designed to provide instant, high-yield academic assistance, step-by-step homework solutions, exam preparation cheat sheets, and citizen drafting guidance to students and learners worldwide.</p>
-
-    <h2>2. Zero Personal Data Retention</h2>
-    <p>We believe deeply in user privacy. S.S AI Study Guru does not sell, rent, or trade any personal user data. Your homework notes, scanned questions, and study entries are processed strictly on-demand to deliver educational answers.</p>
-
-    <h2>3. AI Processing & Encryption</h2>
-    <p>All AI queries are transmitted securely via industry-standard SSL/TLS (HTTPS) encryption to state-of-the-art inference engines (Google Gemini API). Data is not used to train models or retained after the query response is delivered.</p>
-
-    <h2>4. Advertising (Google AdMob)</h2>
-    <p>The app may display Google AdMob advertising to keep the educational features free for students. Google AdMob may collect standard anonymous device identifiers in compliance with Google Play Developer Policies and COPPA regulations.</p>
-
-    <h2>5. Contact & Support</h2>
-    <p>For any queries, feedback, or support regarding our Privacy Policy, please reach out directly to the founder at <a href="mailto:sheikhshahi893@gmail.com">sheikhshahi893@gmail.com</a>.</p>
-
-    <div class="footer">
-      © 2026 S.S AI Study Guru • Created with ❤️ by Shahid Ahmad Sheikh. All Rights Reserved.
-    </div>
-  </div>
-</body>
-</html>`);
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.sendFile(path.join(publicPath, "privacy.html"));
   });
 
   // Health check

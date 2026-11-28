@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { getApiUrl } from "../utils/apiUrl";
 import {
   Scale,
   FileText,
@@ -234,7 +235,7 @@ export function CitizenJusticeHub() {
     const trackingRef = `CITIZEN-LEGAL/${new Date().getFullYear()}/${Math.floor(100000 + Math.random() * 900000)}`;
 
     try {
-      const response = await fetch("/api/citizen-justice", {
+      const response = await fetch(getApiUrl("/api/citizen-justice"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

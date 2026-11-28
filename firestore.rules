@@ -6,12 +6,145 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sheikhshahi893@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isValidEnquiry(data, enquiryId) {
+      return data.keys().hasAll([
+          'enquiryId', 'category', 'fullName', 'email',
+          'organization', 'phone', 'subject', 'message',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enquiryId', 'category', 'fullName', 'email',
+          'organization', 'phone', 'subject', 'message',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.enquiryId is string && data.enquiryId == enquiryId
+        && data.category in ['contact', 'investor', 'institution', 'software', 'marketing', 'business', 'career', 'support']
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.organization is string && data.organization.size() <= 150
+        && data.phone is string && data.phone.size() <= 30
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 3000
+        && data.status in ['new', 'in_review', 'approved', 'archived']
+        && data.adminNote is string && data.adminNote.size() <= 1000;
+    }
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll([
+          'productId', 'name', 'tagline', 'description',
+          'category', 'status', 'version', 'playStoreUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'productId', 'name', 'tagline', 'description',
+          'category', 'status', 'version', 'playStoreUrl', 'updatedAt'
+        ])
+        && data.productId is string && data.productId == productId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.tagline is string && data.tagline.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.category is string && data.category.size() <= 60
+        && data.status in ['live', 'beta', 'roadmap']
+        && data.version is string && data.version.size() <= 30
+        && data.playStoreUrl is string && data.playStoreUrl.size() <= 300;
+    }
+
+    function isValidAnnouncement(data, announcementId) {
+      return data.keys().hasAll([
+          'announcementId', 'title', 'summary', 'type',
+          'published', 'createdAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'announcementId', 'title', 'summary', 'type',
+          'published', 'createdAt', 'updatedBy'
+        ])
+        && data.announcementId is string && data.announcementId == announcementId
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 1500
+        && data.type in ['product_update', 'roadmap', 'announcement', 'operations']
+        && data.published is bool
+        && data.updatedBy is string && data.updatedBy.size() <= 150;
+    }
+
+    function isValidCompanyContent(data, docId) {
+      return data.keys().hasAll([
+          'docId', 'heroHeadline', 'heroSubheadline',
+          'missionStatement', 'visionStatement', 'supportEmail',
+          'careersOpen', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'heroHeadline', 'heroSubheadline',
+          'missionStatement', 'visionStatement', 'supportEmail',
+          'careersOpen', 'updatedAt', 'updatedBy'
+        ])
+        && data.docId is string && data.docId == docId
+        && data.heroHeadline is string && data.heroHeadline.size() >= 3 && data.heroHeadline.size() <= 180
+        && data.heroSubheadline is string && data.heroSubheadline.size() >= 3 && data.heroSubheadline.size() <= 500
+        && data.missionStatement is string && data.missionStatement.size() <= 1000
+        && data.visionStatement is string && data.visionStatement.size() <= 1000
+        && data.supportEmail is string && data.supportEmail.size() <= 150
+        && data.careersOpen is bool
+        && data.updatedBy is string && data.updatedBy.size() <= 150;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll([
+          'logId', 'adminUid', 'adminEmail', 'action',
+          'targetCollection', 'targetId', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'adminUid', 'adminEmail', 'action',
+          'targetCollection', 'targetId', 'details', 'createdAt'
+        ])
+        && data.logId is string && data.logId == logId
+        && data.adminUid is string && data.adminUid == request.auth.uid
+        && data.adminEmail is string && data.adminEmail.size() <= 150
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 100
+        && data.targetCollection is string && data.targetCollection.size() <= 80
+        && data.targetId is string && data.targetId.size() <= 128
+        && data.details is string && data.details.size() <= 500
+        && data.createdAt == request.time;
+    }
+
+    function isValidAdminRole(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt'])
+        && data.uid is string && data.uid == adminId
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.role in ['super_admin', 'operations_admin', 'content_editor']
+        && data.active is bool;
     }
 
     // Default deny all
@@ -19,14 +152,100 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // User profile documents
+    // Existing Study Guru user profiles & bookmarks (preserved untouched)
     match /users/{userId} {
       allow read, write: if isValidId(userId) && isOwner(userId);
 
-      // Bookmarks subcollection
       match /bookmarks/{bookmarkId} {
         allow read, write: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
       }
+    }
+
+    // Corporate Platform: Enquiries (Visitors can submit validated new enquiries; ONLY admins can read/manage)
+    match /company_enquiries/{enquiryId} {
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming(), enquiryId)
+        && incoming().status == 'new'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow get, delete: if isValidId(enquiryId) && isAdmin();
+      allow list: if isSuperAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+      allow update: if isValidId(enquiryId)
+        && isAdmin()
+        && isValidEnquiry(incoming(), enquiryId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+    }
+
+    // Corporate Platform: Product catalog & roadmap (Public read, Admin write)
+    match /company_products/{productId} {
+      allow read: if true;
+      allow create, update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming(), productId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Corporate Platform: Announcements & updates (Public read for published, Admin full read/write)
+    match /company_announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isSuperAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+      allow create: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming(), announcementId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming(), announcementId)
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // Corporate Platform: Editable website copy (Public read, Admin write)
+    match /company_content/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId)
+        && isAdmin()
+        && isValidCompanyContent(incoming(), docId)
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Corporate Platform: Immutable Admin Audit Logs
+    match /admin_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isSuperAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidAuditLog(incoming(), logId);
+      allow update, delete: if false;
+    }
+
+    // Corporate Platform: Admin Role Permissions (Managed by Founder Super Admin)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(adminId)
+        && isSuperAdmin()
+        && isValidAdminRole(incoming(), adminId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId)
+        && isSuperAdmin()
+        && isValidAdminRole(incoming(), adminId)
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminId) && isSuperAdmin() && adminId != request.auth.uid;
     }
   }
 }

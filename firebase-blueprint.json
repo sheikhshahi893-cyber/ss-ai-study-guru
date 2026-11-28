@@ -30,16 +30,142 @@
         "createdAt": { "type": "string" }
       },
       "required": ["userId", "title"]
+    },
+    "CompanyEnquiry": {
+      "title": "Company Business & Partnership Enquiry",
+      "description": "Validated enquiries for investors, institutions, software collaborations, marketing, careers, and general contact",
+      "type": "object",
+      "properties": {
+        "enquiryId": { "type": "string", "maxLength": 128 },
+        "category": {
+          "type": "string",
+          "enum": ["contact", "investor", "institution", "software", "marketing", "business", "career", "support"]
+        },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "organization": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "in_review", "approved", "archived"] },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enquiryId", "category", "fullName", "email", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "CompanyProduct": {
+      "title": "Company Product Entry",
+      "description": "Product portfolio and roadmap item managed by company administrators",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["live", "beta", "roadmap"] },
+        "version": { "type": "string", "maxLength": 30 },
+        "playStoreUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "name", "tagline", "description", "category", "status", "updatedAt"]
+    },
+    "CompanyAnnouncement": {
+      "title": "Company Announcement & Roadmap Update",
+      "description": "Public product updates, roadmap milestones, and company announcements",
+      "type": "object",
+      "properties": {
+        "announcementId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "type": { "type": "string", "enum": ["product_update", "roadmap", "announcement", "operations"] },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 150 }
+      },
+      "required": ["announcementId", "title", "summary", "type", "published", "createdAt", "updatedBy"]
+    },
+    "CompanyContent": {
+      "title": "Website Content Configuration",
+      "description": "Editable corporate website copy and operational settings managed by admins",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "maxLength": 64 },
+        "heroHeadline": { "type": "string", "maxLength": 180 },
+        "heroSubheadline": { "type": "string", "maxLength": 500 },
+        "missionStatement": { "type": "string", "maxLength": 1000 },
+        "visionStatement": { "type": "string", "maxLength": 1000 },
+        "supportEmail": { "type": "string", "maxLength": 150 },
+        "careersOpen": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 150 }
+      },
+      "required": ["docId", "heroHeadline", "heroSubheadline", "missionStatement", "visionStatement", "supportEmail", "careersOpen", "updatedAt", "updatedBy"]
+    },
+    "AdminAuditLog": {
+      "title": "Admin Audit Log",
+      "description": "Immutable record of administrative actions inside the Company Admin Dashboard",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128 },
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 150 },
+        "action": { "type": "string", "maxLength": 100 },
+        "targetCollection": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "adminUid", "adminEmail", "action", "targetCollection", "targetId", "details", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "Authorized Administrator Role",
+      "description": "Role-based access control record for authorized company administrators",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 150 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["super_admin", "operations_admin", "content_editor"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
-      "description": "User profile and stats document"
+      "description": "Existing Study Guru user profile and stats document (preserved untouched)"
     },
     "/users/{userId}/bookmarks/{bookmarkId}": {
       "schema": "Bookmark",
-      "description": "User saved bookmarks and study materials"
+      "description": "Existing Study Guru user saved bookmarks (preserved untouched)"
+    },
+    "/company_enquiries/{enquiryId}": {
+      "schema": "CompanyEnquiry",
+      "description": "Corporate, investor, institutional, software, marketing, and career enquiries"
+    },
+    "/company_products/{productId}": {
+      "schema": "CompanyProduct",
+      "description": "Company product catalog and roadmap entries"
+    },
+    "/company_announcements/{announcementId}": {
+      "schema": "CompanyAnnouncement",
+      "description": "Company announcements and product updates"
+    },
+    "/company_content/{docId}": {
+      "schema": "CompanyContent",
+      "description": "Corporate website dynamic copy and settings"
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": "AdminAuditLog",
+      "description": "Immutable administrative audit logs"
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminRole",
+      "description": "Authorized company administrators and role permissions"
     }
   }
 }

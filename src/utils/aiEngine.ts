@@ -1,5 +1,6 @@
 // S.S AI Study Guru - Fast & Accurate Knowledge Engine
 import { tryHybridInferenceStream } from "../services/hybridAiService";
+import { getApiUrl } from "./apiUrl";
 
 export function getFallbackAnswer(query: string, language: string = "hinglish", mode: string = "guru"): string {
   const lower = query.toLowerCase().trim();
@@ -2328,7 +2329,7 @@ export async function streamStudyGuru(
     let streamReturnedFallback = false;
 
     try {
-      const res = await fetch("/api/chat/stream", {
+      const res = await fetch(getApiUrl("/api/chat/stream"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, language, mode, useSearch }),
@@ -2399,7 +2400,7 @@ export async function streamStudyGuru(
 
   // 1.5. Direct POST /api/chat Fallback (Ensures full JSON response if cellular network buffered or dropped SSE)
   try {
-    const directRes = await fetch("/api/chat", {
+    const directRes = await fetch(getApiUrl("/api/chat"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, language, mode, useSearch }),
