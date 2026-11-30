@@ -11,6 +11,7 @@ build/
 
 # Editor & Platform Cache
 .aistudio/
+public/assets/aistudio/
 .DS_Store
 *.log
 *.zip

@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
-def resolvedVersionCode = (project.hasProperty('versionCode') ? project.property('versionCode').toString().toInteger() : 10)
-def resolvedVersionName = (project.hasProperty('versionName') ? project.property('versionName').toString() : "2.0.0")
+def resolvedVersionCode = (project.hasProperty('versionCode') ? project.property('versionCode').toString().toInteger() : 11)
+def resolvedVersionName = (project.hasProperty('versionName') ? project.property('versionName').toString() : "2.0.1")
 
 def releaseStoreFilePath = System.getenv("RELEASE_STORE_FILE") ?: (project.hasProperty("RELEASE_STORE_FILE") ? project.property("RELEASE_STORE_FILE") : null)
 def releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: (project.hasProperty("RELEASE_STORE_PASSWORD") ? project.property("RELEASE_STORE_PASSWORD") : null)

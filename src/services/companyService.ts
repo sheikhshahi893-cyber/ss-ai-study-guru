@@ -24,8 +24,7 @@ import {
 export const FOUNDER_ADMIN_EMAIL = "sheikhshahi893@gmail.com";
 export const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.ss.aistudyguruapp";
-export const FOUNDER_PHOTO_PATH =
-  "/assets/aistudio/file_00000000f81481f48f431e1be7343788_51554f42.png";
+export const FOUNDER_PHOTO_PATH = "/images/company/founder-shahid.jpg";
 
 export type EnquiryCategory =
   | "contact"
@@ -131,7 +130,7 @@ export const DEFAULT_PRODUCTS: CompanyProduct[] = [
       "Built for USA college and university students. Securely upload academic PDFs up to 20 MB, ask syllabus questions with exact page references, generate chapter summaries and revision notes, and test mastery with interactive MCQ quizzes.",
     category: "AI Academic Workspace",
     status: "live",
-    version: "v2.1 · Live",
+    version: "v2.0.1 · Live",
     playStoreUrl: PLAY_STORE_URL,
   },
   {
@@ -142,7 +141,7 @@ export const DEFAULT_PRODUCTS: CompanyProduct[] = [
       "Flagship educational platform live on Google Play Store featuring AI Study Assistant, AI PDF Study Assistant, Smart Study Notes, Homework Scanner, Math Solver, 5-Minute Exam Cheat Sheets, Flashcards, and Multilingual Learning Support.",
     category: "Flagship EdTech App",
     status: "live",
-    version: "v2.1",
+    version: "v2.0.1",
     playStoreUrl: PLAY_STORE_URL,
   },
   {

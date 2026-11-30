@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import type { Request, Response, NextFunction } from "express";
 import type { GoogleGenAI } from "@google/genai";
+import firebaseAppletConfig from "../firebase-applet-config.json";
 
 export interface PdfPageText {
   pageNumber: number;
@@ -70,6 +71,14 @@ let cachedFirebaseApiKey: string | null = null;
 
 function getFirebaseWebApiKey(): string {
   if (cachedFirebaseApiKey !== null) return cachedFirebaseApiKey;
+  if (typeof firebaseAppletConfig?.apiKey === "string" && firebaseAppletConfig.apiKey.trim()) {
+    cachedFirebaseApiKey = firebaseAppletConfig.apiKey.trim();
+    return cachedFirebaseApiKey;
+  }
+  if (typeof process.env.FIREBASE_WEB_API_KEY === "string" && process.env.FIREBASE_WEB_API_KEY.trim()) {
+    cachedFirebaseApiKey = process.env.FIREBASE_WEB_API_KEY.trim();
+    return cachedFirebaseApiKey;
+  }
   try {
     const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
     if (fs.existsSync(configPath)) {

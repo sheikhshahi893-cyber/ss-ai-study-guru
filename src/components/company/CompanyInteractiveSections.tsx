@@ -475,7 +475,7 @@ export const StudentPrivacyVaultSection: React.FC = () => {
 
 const RELEASE_CHANGELOG = [
   {
-    version: "v2.1 · Current",
+    version: "v2.0.1 · Current",
     title: "AI PDF Study Assistant (USA College & University Edition)",
     highlights:
       "Added 20 MB server-side PDF extraction, page-grounded AI Q&A with clickable page citations, chapter summaries, revision notes, interactive MCQ practice quizzes, and updated corporate portal.",
@@ -510,7 +510,7 @@ export const VerifiedReleaseChangelog: React.FC = () => {
             <span>Verified Engineering Changelog</span>
           </p>
           <h2 className="font-serif text-2xl font-bold text-slate-950">
-            Transparent Product Evolution (`v1.0` → `v2.1`)
+            Transparent Product Evolution (`v1.0` → `v2.0.1`)
           </h2>
         </div>
         <span className="px-3 py-1 rounded-md bg-slate-900 text-amber-400 text-xs font-bold">

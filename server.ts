@@ -637,7 +637,7 @@ async function startServer() {
       const isAllowedPdfOrigin =
         reqOrigin === "https://localhost" ||
         reqOrigin === "capacitor://localhost" ||
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) ||
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) ||
         /^https:\/\/[a-z0-9-]+\.(?:asia-southeast1\.)?run\.app$/i.test(reqOrigin);
       if (isAllowedPdfOrigin) {
         res.setHeader("Access-Control-Allow-Origin", reqOrigin);

@@ -188,7 +188,19 @@ export async function uploadAndExtractPdf(
           reject(new Error(json?.error || `Upload failed (status ${xhr.status}).`));
         }
       } catch {
-        reject(new Error("Server returned an unexpected response while processing this PDF."));
+        if (xhr.status === 404) {
+          reject(
+            new Error(
+              "PDF backend endpoint not found (404). Please redeploy the Cloud Run backend server."
+            )
+          );
+        } else {
+          reject(
+            new Error(
+              `Server returned an unexpected response (HTTP ${xhr.status || "error"}) while processing this PDF.`
+            )
+          );
+        }
       }
     };
 
