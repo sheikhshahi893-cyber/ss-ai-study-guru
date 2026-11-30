@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import {
   initializeAppCheck,
@@ -24,6 +25,7 @@ import {
 } from "firebase/auth";
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   setDoc,
   getDoc,
@@ -76,9 +78,19 @@ function initSafeAppCheck(targetApp: FirebaseApp): AppCheck | null {
 export const appCheck = initSafeAppCheck(app);
 export const hybridAppCheck = initSafeAppCheck(hybridAiApp);
 
-// Initialize Auth & Firestore with dedicated Database ID
+// Initialize Auth & Firestore with dedicated Database ID and reliable long-polling transport
 export const auth = getAuth(app);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = (() => {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalForceLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+})();
 
 // Startup Firestore connection check
 async function testConnection(): Promise<void> {
@@ -187,6 +199,10 @@ export function mapAuthError(error: any): string {
       return "Sign-in pop-up was blocked by the browser. Please allow pop-ups or use Email & Password.";
     case "auth/popup-closed-by-user":
       return "Google sign-in was cancelled before completion.";
+    case "auth/unauthorized-domain":
+      return "This domain is not yet authorized for Google Sign-In. Please sign in with Email & Password, or authorize this domain in Firebase Console.";
+    case "auth/operation-not-supported-in-this-environment":
+      return "Google pop-up sign-in is not supported in this browser environment. Please use Email & Password.";
     case "auth/requires-recent-login":
       return "REQUIRES_RECENT_LOGIN";
     default:
@@ -308,8 +324,13 @@ export async function resetPassword(email: string): Promise<void> {
   }
 }
 
-// Sign In with Google Popup (with fallback to redirect if blocked)
+// Sign In with Google Popup (Web only — Android WebView uses Email & Password cleanly)
 export async function loginWithGoogle(): Promise<UserProfile> {
+  if (Capacitor.isNativePlatform()) {
+    throw new Error(
+      "Please sign in or create a free account using your Email & Password above inside the Android app."
+    );
+  }
   try {
     const result = await signInWithPopup(auth, googleProvider);
     return await syncUserProfile(result.user);

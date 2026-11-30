@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import {
   AdMob,
   BannerAdOptions,
@@ -12,12 +12,15 @@ import { admobConfig } from "../config/admob";
 class NativeAdMobService {
   private isInitialized = false;
   private isBannerShowing = false;
+  private isShowingInterstitial = false;
+  private appStartedAt = Date.now();
+  private lastInterstitialAt = 0;
   private lastBannerStatus: { status: "idle" | "loading" | "loaded" | "error"; message?: string; timestamp?: string } = { status: "idle" };
   private lastInterstitialStatus: { status: "idle" | "loading" | "loaded" | "error"; message?: string; timestamp?: string } = { status: "idle" };
   private listenersRegistered = false;
 
   /**
-   * Initializes the Google AdMob SDK on Android / iOS devices with initializeForTesting: true
+   * Initializes the Google AdMob SDK on Android / iOS devices
    */
   async initialize(): Promise<boolean> {
     if (this.isInitialized) return true;
@@ -28,15 +31,11 @@ class NativeAdMobService {
           initializeForTesting: admobConfig.isTestMode,
         });
         this.setupListeners();
-        console.log(`[AdMob] Initialized Mobile Ads SDK (isTestMode: ${admobConfig.isTestMode})`);
-      } else {
-        console.log(`[AdMob] Web preview mode (isTestMode: ${admobConfig.isTestMode})`);
       }
 
       this.isInitialized = true;
       return true;
-    } catch (error) {
-      console.log("[AdMob] AdMob initialize note:", error);
+    } catch {
       this.isInitialized = true;
       return true;
     }
@@ -46,19 +45,17 @@ class NativeAdMobService {
     if (this.listenersRegistered || !Capacitor.isNativePlatform()) return;
     try {
       AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
-        console.log("[AdMob] Banner Ad loaded successfully.");
         this.isBannerShowing = true;
         this.lastBannerStatus = { status: "loaded", message: "Ad loaded successfully", timestamp: new Date().toLocaleTimeString() };
       });
 
       AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (err) => {
-        console.log("[AdMob] Banner Ad failed to load:", err);
         const errDesc = err?.message || JSON.stringify(err) || "No fill / network error";
         this.lastBannerStatus = { status: "error", message: errDesc, timestamp: new Date().toLocaleTimeString() };
       });
       this.listenersRegistered = true;
-    } catch (e) {
-      console.log("[AdMob] setupListeners error:", e);
+    } catch {
+      // Ignore listener setup error on non-native environments
     }
   }
 
@@ -100,7 +97,6 @@ class NativeAdMobService {
       return { success: true, message: "Banner request sent to Google AdMob" };
     } catch (error: any) {
       const msg = error?.message || String(error);
-      console.log("[AdMob] showBottomBanner note:", error);
       this.lastBannerStatus = { status: "error", message: msg, timestamp: new Date().toLocaleTimeString() };
       return { success: false, message: msg };
     }
@@ -115,8 +111,8 @@ class NativeAdMobService {
         await AdMob.hideBanner();
       }
       this.isBannerShowing = false;
-    } catch (err) {
-      console.log("[AdMob] hideBanner notice:", err);
+    } catch {
+      // Ignore hideBanner error
     }
   }
 
@@ -129,8 +125,8 @@ class NativeAdMobService {
         await AdMob.removeBanner();
       }
       this.isBannerShowing = false;
-    } catch (err) {
-      console.log("[AdMob] removeBanner notice:", err);
+    } catch {
+      // Ignore removeBanner error
     }
   }
 
@@ -143,7 +139,7 @@ class NativeAdMobService {
 
       const useTesting = forceTest !== undefined ? forceTest : admobConfig.isTestMode;
       const adId = useTesting
-        ? "ca-app-pub-3940256099942544/1033173712" // Official Google Test Interstitial
+        ? "ca-app-pub-3940256099942544/1033173712"
         : admobConfig.interstitialAdUnitId;
 
       if (Capacitor.isNativePlatform()) {
@@ -153,6 +149,7 @@ class NativeAdMobService {
           isTesting: useTesting,
         });
         await AdMob.showInterstitial();
+        this.lastInterstitialAt = Date.now();
         this.lastInterstitialStatus = { status: "loaded", message: "Interstitial displayed", timestamp: new Date().toLocaleTimeString() };
         return { success: true, message: "Interstitial displayed successfully" };
       } else {
@@ -160,43 +157,93 @@ class NativeAdMobService {
       }
     } catch (error: any) {
       const msg = error?.message || String(error);
-      console.log("[AdMob] Interstitial note:", error);
       this.lastInterstitialStatus = { status: "error", message: msg, timestamp: new Date().toLocaleTimeString() };
       return { success: false, message: msg };
     }
   }
 
   /**
-   * Shows a Rewarded Video ad
+   * Policy-safe Interstitial trigger:
+   * - Never fires within first 30 seconds of app launch
+   * - Enforces a minimum 2.5-minute cooldown between full-screen ads
+   */
+  async showInterstitialWithCooldown(minIntervalMs: number = 150_000): Promise<boolean> {
+    if (!Capacitor.isNativePlatform() || this.isShowingInterstitial) {
+      return false;
+    }
+
+    const now = Date.now();
+    if (now - this.appStartedAt < 30_000) {
+      return false;
+    }
+    if (this.lastInterstitialAt > 0 && now - this.lastInterstitialAt < minIntervalMs) {
+      return false;
+    }
+
+    this.isShowingInterstitial = true;
+    try {
+      const res = await this.showInterstitial();
+      if (res.success) {
+        this.lastInterstitialAt = Date.now();
+      }
+      return res.success;
+    } finally {
+      this.isShowingInterstitial = false;
+    }
+  }
+
+  /**
+   * Shows a Rewarded Video ad with clean listener lifecycle management
    */
   async showRewardVideo(onRewarded?: () => void, forceTest?: boolean): Promise<{ success: boolean; message: string }> {
+    const handles: PluginListenerHandle[] = [];
+    const cleanupListeners = async () => {
+      await Promise.all(handles.map((h) => h.remove().catch(() => {})));
+    };
+
     try {
       if (!this.isInitialized) await this.initialize();
 
       const useTesting = forceTest !== undefined ? forceTest : admobConfig.isTestMode;
       const adId = useTesting
-        ? "ca-app-pub-3940256099942544/5224354917" // Official Google Test Rewarded
+        ? "ca-app-pub-3940256099942544/5224354917"
         : admobConfig.rewardedAdUnitId;
 
       if (Capacitor.isNativePlatform()) {
+        let rewardTriggered = false;
+
         if (onRewarded) {
-          AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
-            onRewarded();
+          const rewardHandle = await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+            if (!rewardTriggered) {
+              rewardTriggered = true;
+              onRewarded();
+            }
           });
+          handles.push(rewardHandle);
+
+          const dismissedHandle = await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+            cleanupListeners();
+          });
+          handles.push(dismissedHandle);
         }
+
         await AdMob.prepareRewardVideoAd({
           adId,
           isTesting: useTesting,
         });
         await AdMob.showRewardVideoAd();
+
+        if (!onRewarded) {
+          await cleanupListeners();
+        }
         return { success: true, message: "Rewarded video shown" };
       } else {
         if (onRewarded) onRewarded();
-        return { success: true, message: "Web Preview: Rewarded points granted directly." };
+        return { success: true, message: "Web Preview: Rewarded action granted directly." };
       }
     } catch (error: any) {
+      await cleanupListeners();
       const msg = error?.message || String(error);
-      console.log("[AdMob] Reward video note:", error);
       return { success: false, message: msg };
     }
   }
@@ -218,4 +265,3 @@ class NativeAdMobService {
 }
 
 export const nativeAdMob = new NativeAdMobService();
-

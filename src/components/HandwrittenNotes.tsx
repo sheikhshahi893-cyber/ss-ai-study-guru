@@ -374,15 +374,15 @@ export const HandwrittenNotes: React.FC = () => {
     // If running inside native Android App (Capacitor), trigger real AdMob rewarded video
     if (Capacitor.isNativePlatform()) {
       try {
-        const adShown = await nativeAdMob.showRewardVideo(() => {
+        const res = await nativeAdMob.showRewardVideo(() => {
           executeDownloadAction(action);
         });
-        if (adShown) return;
+        if (res.success) return;
       } catch (err) {
         console.warn("[AdMob] Native rewarded ad failed, falling back to modal", err);
       }
     }
-    // Web or native fallback
+    // Web or native no-fill fallback
     setShowAdModal(true);
   };
 

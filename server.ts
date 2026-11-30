@@ -1,7 +1,17 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import multer from "multer";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import {
+  requireFirebaseAuth,
+  extractPdfPagesFromBuffer,
+  chunkPdfPages,
+  runPdfQaWithAi,
+  runPdfSummaryWithAi,
+  runPdfQuizWithAi,
+  type PdfChunkRecord,
+} from "./server/pdfAssistant";
 
 function loadEnvFile(): void {
   try {
@@ -620,8 +630,27 @@ async function startServer() {
     ? (process.env.PORT ? parseInt(process.env.PORT, 10) : 3000)
     : 3000;
 
-  // Global CORS and PWABuilder bot compatibility headers
+  // Global CORS and PWABuilder bot compatibility headers (strict origin check on authenticated /api/pdf routes)
   app.use((req, res, next) => {
+    const reqOrigin = String(req.headers.origin || "");
+    if (req.path.startsWith("/api/pdf")) {
+      const isAllowedPdfOrigin =
+        reqOrigin === "https://localhost" ||
+        reqOrigin === "capacitor://localhost" ||
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) ||
+        /^https:\/\/[a-z0-9-]+\.(?:asia-southeast1\.)?run\.app$/i.test(reqOrigin);
+      if (isAllowedPdfOrigin) {
+        res.setHeader("Access-Control-Allow-Origin", reqOrigin);
+        res.setHeader("Vary", "Origin");
+      }
+      res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+      if (req.method === "OPTIONS") {
+        return res.sendStatus(isAllowedPdfOrigin || !reqOrigin ? 204 : 403);
+      }
+      return next();
+    }
+
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
@@ -1479,6 +1508,198 @@ Citizen Grievance / Problem:
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, max-age=3600");
     return res.sendFile(path.join(publicPath, "privacy.html"));
+  });
+
+  // ==========================================
+  // AI PDF Study Assistant API (Authenticated)
+  // ==========================================
+  const pdfUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 20 * 1024 * 1024, // 20 MB max
+      files: 1,
+    },
+    fileFilter: (_req, file, cb) => {
+      const isPdfMime = file.mimetype === "application/pdf" || file.mimetype === "application/x-pdf";
+      const isPdfExt = file.originalname.toLowerCase().endsWith(".pdf");
+      if (isPdfMime || isPdfExt) {
+        cb(null, true);
+      } else {
+        cb(new Error("Only PDF (.pdf) documents are allowed."));
+      }
+    },
+  });
+
+  app.post(
+    "/api/pdf/upload",
+    requireFirebaseAuth,
+    (req, res, next) => {
+      pdfUpload.single("file")(req, res, (err: any) => {
+        if (err) {
+          const status = err?.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+          const message =
+            err?.code === "LIMIT_FILE_SIZE"
+              ? "PDF exceeds the 20 MB upload limit. Please upload a smaller file or chapter."
+              : err?.message || "PDF upload failed.";
+          return res.status(status).json({ error: message });
+        }
+        next();
+      });
+    },
+    async (req, res) => {
+      try {
+        if (!req.file || !req.file.buffer) {
+          return res.status(400).json({ error: "Please select a PDF file to upload." });
+        }
+
+        const safeName = path
+          .basename(req.file.originalname || "document.pdf")
+          .replace(/[^\w.\-() ]+/g, "_")
+          .slice(0, 180);
+
+        const ai = getGenAIForCall();
+        const { pageCount, pages, usedOcrFallback } = await extractPdfPagesFromBuffer(
+          req.file.buffer,
+          ai
+        );
+
+        const chunks = chunkPdfPages(pages);
+        if (chunks.length === 0) {
+          return res.status(422).json({
+            error: "No readable text could be extracted from this PDF.",
+          });
+        }
+
+        const previewText = pages
+          .slice(0, 2)
+          .map((p) => p.text)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .slice(0, 600);
+
+        return res.json({
+          fileName: safeName,
+          fileSize: req.file.size,
+          pageCount,
+          chunkCount: chunks.length,
+          usedOcrFallback,
+          previewText,
+          chunks,
+        });
+      } catch (error: any) {
+        return res.status(422).json({
+          error: error?.message || "Failed to process the uploaded PDF.",
+        });
+      }
+    }
+  );
+
+  function sanitizeIncomingChunks(rawChunks: unknown): PdfChunkRecord[] {
+    if (!Array.isArray(rawChunks)) return [];
+    return rawChunks
+      .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === "object"))
+      .slice(0, 500)
+      .map((c, idx) => ({
+        chunkIndex: typeof c.chunkIndex === "number" ? c.chunkIndex : idx,
+        pageStart: Math.max(1, Number(c.pageStart) || 1),
+        pageEnd: Math.max(1, Number(c.pageEnd) || 1),
+        text: typeof c.text === "string" ? c.text.slice(0, 35000) : "",
+      }))
+      .filter((c) => c.text.trim().length > 0);
+  }
+
+  app.post("/api/pdf/ask", requireFirebaseAuth, async (req, res) => {
+    try {
+      const { fileName = "Document.pdf", pageCount = 1, chunks, question, mode = "qa", history } =
+        req.body || {};
+
+      if (typeof question !== "string" || !question.trim()) {
+        return res.status(400).json({ error: "Please enter a question about your PDF." });
+      }
+
+      const validChunks = sanitizeIncomingChunks(chunks);
+      if (validChunks.length === 0) {
+        return res.status(400).json({ error: "Document chunks are missing. Please re-select or re-upload the PDF." });
+      }
+
+      const safeMode = mode === "explain" ? "explain" : "qa";
+      const safeHistory = Array.isArray(history)
+        ? history
+            .filter((h) => h && typeof h.role === "string" && typeof h.content === "string")
+            .slice(-6)
+        : [];
+
+      const result = await runPdfQaWithAi({
+        getAi: () => getGenAIForCall(),
+        rotateKey: rotateApiKey,
+        models: MODELS_FALLBACK,
+        fileName: String(fileName).slice(0, 200),
+        pageCount: Math.max(1, Number(pageCount) || 1),
+        chunks: validChunks,
+        question: question.trim().slice(0, 1500),
+        mode: safeMode,
+        history: safeHistory,
+      });
+
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error?.message || "Failed to answer question from PDF.",
+      });
+    }
+  });
+
+  app.post("/api/pdf/summary", requireFirebaseAuth, async (req, res) => {
+    try {
+      const { fileName = "Document.pdf", pageCount = 1, chunks } = req.body || {};
+      const validChunks = sanitizeIncomingChunks(chunks);
+      if (validChunks.length === 0) {
+        return res.status(400).json({ error: "Document content is missing. Please re-upload the PDF." });
+      }
+
+      const summary = await runPdfSummaryWithAi({
+        getAi: () => getGenAIForCall(),
+        rotateKey: rotateApiKey,
+        models: MODELS_FALLBACK,
+        fileName: String(fileName).slice(0, 200),
+        pageCount: Math.max(1, Number(pageCount) || 1),
+        chunks: validChunks,
+      });
+
+      return res.json(summary);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error?.message || "Failed to generate PDF summary and study notes.",
+      });
+    }
+  });
+
+  app.post("/api/pdf/quiz", requireFirebaseAuth, async (req, res) => {
+    try {
+      const { fileName = "Document.pdf", pageCount = 1, chunks, numQuestions = 5, difficulty = "exam" } =
+        req.body || {};
+      const validChunks = sanitizeIncomingChunks(chunks);
+      if (validChunks.length === 0) {
+        return res.status(400).json({ error: "Document content is missing. Please re-upload the PDF." });
+      }
+
+      const quiz = await runPdfQuizWithAi({
+        getAi: () => getGenAIForCall(),
+        rotateKey: rotateApiKey,
+        models: MODELS_FALLBACK,
+        fileName: String(fileName).slice(0, 200),
+        pageCount: Math.max(1, Number(pageCount) || 1),
+        chunks: validChunks,
+        numQuestions: Number(numQuestions) || 5,
+        difficulty: difficulty === "intro" ? "intro" : "exam",
+      });
+
+      return res.json(quiz);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error?.message || "Failed to generate practice quiz from PDF.",
+      });
+    }
   });
 
   // Health check

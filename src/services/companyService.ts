@@ -124,22 +124,33 @@ export const DEFAULT_COMPANY_CONTENT: CompanyContent = {
 
 export const DEFAULT_PRODUCTS: CompanyProduct[] = [
   {
+    productId: "ss-ai-pdf-study-assistant",
+    name: "AI PDF Study Assistant (College & University Edition)",
+    tagline: "Upload textbooks & lecture notes for page-grounded Q&A, summaries & quizzes",
+    description:
+      "Built for USA college and university students. Securely upload academic PDFs up to 20 MB, ask syllabus questions with exact page references, generate chapter summaries and revision notes, and test mastery with interactive MCQ quizzes.",
+    category: "AI Academic Workspace",
+    status: "live",
+    version: "v2.1 · Live",
+    playStoreUrl: PLAY_STORE_URL,
+  },
+  {
     productId: "ss-ai-study-guru-android",
     name: "S.S AI Study Guru (Android & Web)",
     tagline: "Your AI-Powered Learning Partner",
     description:
-      "Flagship educational platform live on Google Play Store featuring AI Study Assistant, Smart Study Notes, Homework Scanner, Math Solver, 5-Minute Exam Cheat Sheets, Flashcards, and Multilingual Learning Support (English, Urdu, Hindi, Kashmiri, Hinglish).",
+      "Flagship educational platform live on Google Play Store featuring AI Study Assistant, AI PDF Study Assistant, Smart Study Notes, Homework Scanner, Math Solver, 5-Minute Exam Cheat Sheets, Flashcards, and Multilingual Learning Support.",
     category: "Flagship EdTech App",
     status: "live",
-    version: "v1.0.1",
+    version: "v2.1",
     playStoreUrl: PLAY_STORE_URL,
   },
   {
     productId: "ss-edtech-institutional-suite",
     name: "S.S Institutional & Coaching Workspace",
-    tagline: "AI study tools tailored for schools & coaching centers",
+    tagline: "AI study tools tailored for universities, schools & coaching centers",
     description:
-      "Planned campus collaboration initiative enabling educational institutions to adopt structured AI revision notes, multilingual classroom explanations, and student progress workflows.",
+      "Planned campus collaboration initiative enabling educational institutions to adopt structured AI revision notes, PDF study workflows, and classroom explanations.",
     category: "Institutional Roadmap",
     status: "roadmap",
     version: "Planned",
@@ -148,6 +159,15 @@ export const DEFAULT_PRODUCTS: CompanyProduct[] = [
 ];
 
 export const DEFAULT_ANNOUNCEMENTS: CompanyAnnouncement[] = [
+  {
+    announcementId: "launch-ai-pdf-study-assistant-2026",
+    title: "AI PDF Study Assistant Launched for College & University Students",
+    summary:
+      "Upload PDF textbooks and lecture notes for page-referenced AI Q&A, step-by-step simple English explanations, chapter summaries, revision notes, and interactive MCQ practice quizzes.",
+    type: "product_update",
+    published: true,
+    updatedBy: FOUNDER_ADMIN_EMAIL,
+  },
   {
     announcementId: "launch-welcome-auth-2026",
     title: "Firebase Account Sync & Welcome Onboarding Live",
@@ -168,9 +188,9 @@ export const DEFAULT_ANNOUNCEMENTS: CompanyAnnouncement[] = [
   },
   {
     announcementId: "roadmap-q1-institutional",
-    title: "2027 Product Roadmap: Institutional & Regional Language Expansion",
+    title: "2027 Product Roadmap: Global Campus & Curriculum Expansion",
     summary:
-      "Focused engineering roadmap on deeper curriculum alignment (JKBOSE, CBSE, NCERT), offline-resilient study decks, and transparent institutional partnerships.",
+      "Focused engineering roadmap on deeper university PDF research workflows, exam readiness, offline-resilient study decks, and transparent institutional partnerships.",
     type: "roadmap",
     published: true,
     updatedBy: FOUNDER_ADMIN_EMAIL,

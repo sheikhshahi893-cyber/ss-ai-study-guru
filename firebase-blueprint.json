@@ -132,6 +132,58 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "role", "active", "createdAt"]
+    },
+    "PdfDocument": {
+      "title": "Student Uploaded PDF Document",
+      "description": "Private academic PDF textbook or lecture notes uploaded by an authenticated student",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileSize": { "type": "number" },
+        "pageCount": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "previewText": { "type": "string", "maxLength": 2000 },
+        "summaryData": { "type": "object" },
+        "quizData": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docId", "userId", "fileName", "fileSize", "pageCount", "chunkCount", "previewText", "createdAt", "updatedAt"]
+    },
+    "PdfChunk": {
+      "title": "Extracted PDF Page Chunk",
+      "description": "Private page-indexed text chunk extracted from an uploaded PDF for retrieval-augmented study Q&A",
+      "type": "object",
+      "properties": {
+        "chunkId": { "type": "string", "maxLength": 128 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "chunkIndex": { "type": "number" },
+        "pageStart": { "type": "number" },
+        "pageEnd": { "type": "number" },
+        "text": { "type": "string", "maxLength": 35000 }
+      },
+      "required": ["chunkId", "docId", "userId", "chunkIndex", "pageStart", "pageEnd", "text"]
+    },
+    "PdfStudyMessage": {
+      "title": "PDF Study Conversation Message",
+      "description": "Private student question or AI page-cited answer stored per uploaded PDF document",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 128 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "mode": { "type": "string", "enum": ["qa", "explain"] },
+        "content": { "type": "string", "maxLength": 25000 },
+        "foundInDocument": { "type": "boolean" },
+        "pageRefs": { "type": "array" },
+        "citations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "docId", "userId", "role", "mode", "content", "foundInDocument", "pageRefs", "citations", "createdAt"]
     }
   },
   "firestore": {
@@ -142,6 +194,18 @@
     "/users/{userId}/bookmarks/{bookmarkId}": {
       "schema": "Bookmark",
       "description": "Existing Study Guru user saved bookmarks (preserved untouched)"
+    },
+    "/users/{userId}/pdf_documents/{docId}": {
+      "schema": "PdfDocument",
+      "description": "Private student PDF documents and cached AI summary/quiz results"
+    },
+    "/users/{userId}/pdf_documents/{docId}/chunks/{chunkId}": {
+      "schema": "PdfChunk",
+      "description": "Private extracted page-tagged PDF text chunks for retrieval"
+    },
+    "/users/{userId}/pdf_documents/{docId}/messages/{messageId}": {
+      "schema": "PdfStudyMessage",
+      "description": "Private Q&A and explanation conversation history per PDF"
     },
     "/company_enquiries/{enquiryId}": {
       "schema": "CompanyEnquiry",

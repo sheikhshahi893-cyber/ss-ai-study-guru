@@ -217,7 +217,7 @@ export const PrivacyModal: React.FC<{ isOpen: boolean; onClose: () => void }> = 
               </a>
             </span>
             <a
-              href="/privacy.html"
+              href="https://sheikhshahi893-cyber.github.io/privacy-policy/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-amber-800 font-bold hover:underline"

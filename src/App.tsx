@@ -12,6 +12,7 @@ import {
   Lock,
   LogIn,
   UserPlus,
+  FileText,
 } from "lucide-react";
 
 import { languages } from "./data/languages";
@@ -26,6 +27,7 @@ import { HandwrittenNotes } from "./components/HandwrittenNotes";
 import { CheatSheetStudio } from "./components/CheatSheetStudio";
 import { HolyQuranSuite } from "./components/HolyQuranSuite";
 import { CitizenJusticeHub } from "./components/CitizenJusticeHub";
+import { PdfStudyAssistant } from "./components/PdfStudyAssistant";
 
 import {
   FounderModal,
@@ -41,6 +43,7 @@ import { CompanyWebsite, CompanyPageId } from "./components/company/CompanyWebsi
 import { CompanyAdminDashboard } from "./components/company/CompanyAdminDashboard";
 import { AdBanner } from "./components/AdBanner";
 import { getApiUrl } from "./utils/apiUrl";
+import { PRIVACY_POLICY_URL } from "./config/links";
 import {
   onAuthUpdate,
   syncUserProfile,
@@ -168,6 +171,7 @@ export function App() {
 
   const navTabs = [
     { id: "study_guru", label: "S.S AI Study Guru", icon: Sparkles, badge: "AI Core" },
+    { id: "pdf_assistant", label: "AI PDF Study", icon: FileText, badge: "PDF" },
     { id: "citizen_justice", label: "عوامی وکیل (AI Citizen Justice)", icon: Scale, badge: "CITIZEN LEGAL" },
     { id: "holy_quran", label: "نُورِ قرآن (Kashmiri & Multi)", icon: Moon, badge: "BARKAT & NOOR" },
     { id: "cheat_sheet", label: "5-Min Cheat Sheet", icon: Zap, badge: "VIRAL" },
@@ -215,11 +219,17 @@ export function App() {
     );
   }
 
+  const openPdfAssistantFromCompany = () => {
+    setActiveTab("pdf_assistant");
+    returnToStudyApp();
+  };
+
   if (portalMode === "company") {
     return (
       <CompanyWebsite
         initialPage={companyInitialPage}
         onOpenStudyApp={returnToStudyApp}
+        onOpenPdfAssistant={openPdfAssistantFromCompany}
         onOpenAdmin={openAdminPortal}
       />
     );
@@ -410,6 +420,19 @@ export function App() {
             {activeTab === "math_solver" && <MathSolver />}
             {activeTab === "flashcards" && <FlashcardsDeck />}
             {activeTab === "handwritten" && <HandwrittenNotes />}
+            {activeTab === "pdf_assistant" && (
+              <PdfStudyAssistant
+                authUser={authUser}
+                onRequestLogin={() => {
+                  setAuthView("login");
+                  setIsGuest(false);
+                }}
+                onRequestRegister={() => {
+                  setAuthView("register");
+                  setIsGuest(false);
+                }}
+              />
+            )}
           </>
         )}
       </main>
@@ -429,12 +452,14 @@ export function App() {
             Company & Partnerships
           </button>
           <span>•</span>
-          <button
-            onClick={() => setShowPrivacy(true)}
+          <a
+            href={PRIVACY_POLICY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="hover:underline text-slate-600 hover:text-amber-600 cursor-pointer transition-colors"
           >
-            Privacy Policy & Terms
-          </button>
+            Privacy Policy &amp; Terms
+          </a>
         </div>
       </footer>
 

@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Calculator, CheckCircle2, RefreshCw } from "lucide-react";
+import { Calculator, Copy, Check } from "lucide-react";
+import { nativeAdMob } from "../services/admobService";
 
 export const MathSolver: React.FC = () => {
   const [a, setA] = useState<number>(1);
   const [b, setB] = useState<number>(-5);
   const [c, setC] = useState<number>(6);
+  const [copiedSolution, setCopiedSolution] = useState(false);
 
   // Discriminant
   const discriminant = b * b - 4 * a * c;
@@ -99,15 +101,33 @@ export const MathSolver: React.FC = () => {
           <div>3. Substitute values: x = [-({b}) ± √({discriminant})] / 2({a})</div>
         </div>
 
-        <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+        <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap">
           <span className="font-bold text-slate-300 text-xs">Final Roots:</span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="px-3 py-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 rounded-lg font-bold">
               x₁ = {root1}
             </div>
             <div className="px-3 py-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 rounded-lg font-bold">
               x₂ = {root2}
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const text =
+                  `Equation: ${a}x² + (${b})x + (${c}) = 0\n` +
+                  `Discriminant D = ${discriminant} (${rootType})\n` +
+                  `x₁ = ${root1}, x₂ = ${root2}\n` +
+                  `Solved via S.S AI Study Guru`;
+                navigator.clipboard?.writeText(text).catch(() => {});
+                setCopiedSolution(true);
+                setTimeout(() => setCopiedSolution(false), 2000);
+                nativeAdMob.showInterstitialWithCooldown().catch(() => {});
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer transition"
+            >
+              {copiedSolution ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedSolution ? "Copied!" : "Copy Solution"}</span>
+            </button>
           </div>
         </div>
       </div>

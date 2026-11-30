@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Camera, Upload, CheckCircle2, Sparkles, Image as ImageIcon, ArrowRight } from "lucide-react";
+import { nativeAdMob } from "../services/admobService";
 
 interface HomeworkScannerProps {
   onScanResult: (query: string) => void;
@@ -102,7 +103,12 @@ export const HomeworkScanner: React.FC<HomeworkScannerProps> = ({ onScanResult }
 
           <button
             onClick={() => {
-              if (ocrText.trim()) onScanResult(ocrText);
+              if (ocrText.trim()) {
+                onScanResult(ocrText);
+                setTimeout(() => {
+                  nativeAdMob.showInterstitialWithCooldown().catch(() => {});
+                }, 600);
+              }
             }}
             disabled={!ocrText.trim() || isScanning}
             className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer disabled:opacity-50"
@@ -124,6 +130,9 @@ export const HomeworkScanner: React.FC<HomeworkScannerProps> = ({ onScanResult }
               onClick={() => {
                 setOcrText(p.text);
                 onScanResult(p.text);
+                setTimeout(() => {
+                  nativeAdMob.showInterstitialWithCooldown().catch(() => {});
+                }, 600);
               }}
               className="p-2.5 text-left rounded-xl border border-slate-200 bg-white hover:bg-amber-50 hover:border-amber-300 transition text-xs space-y-1 cursor-pointer"
             >

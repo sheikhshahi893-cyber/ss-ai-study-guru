@@ -147,6 +147,71 @@ service cloud.firestore {
         && data.active is bool;
     }
 
+    function isValidPdfDocument(data, userId, docId) {
+      return data.keys().hasAll([
+          'docId', 'userId', 'fileName', 'fileSize',
+          'pageCount', 'chunkCount', 'previewText',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'userId', 'fileName', 'fileSize',
+          'pageCount', 'chunkCount', 'previewText',
+          'summaryData', 'quizData',
+          'createdAt', 'updatedAt'
+        ])
+        && data.docId is string && data.docId == docId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.fileSize is number && data.fileSize >= 1 && data.fileSize <= 20971520
+        && data.pageCount is number && data.pageCount >= 1 && data.pageCount <= 2000
+        && data.chunkCount is number && data.chunkCount >= 1 && data.chunkCount <= 500
+        && data.previewText is string && data.previewText.size() <= 2000
+        && (!('summaryData' in data) || data.summaryData is map)
+        && (!('quizData' in data) || data.quizData is map);
+    }
+
+    function isValidPdfChunk(data, userId, docId, chunkId) {
+      return data.keys().hasAll([
+          'chunkId', 'docId', 'userId', 'chunkIndex',
+          'pageStart', 'pageEnd', 'text'
+        ])
+        && data.keys().hasOnly([
+          'chunkId', 'docId', 'userId', 'chunkIndex',
+          'pageStart', 'pageEnd', 'text'
+        ])
+        && data.chunkId is string && data.chunkId == chunkId
+        && data.docId is string && data.docId == docId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.chunkIndex is number && data.chunkIndex >= 0 && data.chunkIndex < 500
+        && data.pageStart is number && data.pageStart >= 1
+        && data.pageEnd is number && data.pageEnd >= data.pageStart
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 35000;
+    }
+
+    function isValidPdfStudyMessage(data, userId, docId, messageId) {
+      return data.keys().hasAll([
+          'messageId', 'docId', 'userId', 'role',
+          'mode', 'content', 'foundInDocument',
+          'pageRefs', 'citations', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId', 'docId', 'userId', 'role',
+          'mode', 'content', 'foundInDocument',
+          'pageRefs', 'citations', 'createdAt'
+        ])
+        && data.messageId is string && data.messageId == messageId
+        && data.docId is string && data.docId == docId
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && data.mode in ['qa', 'explain']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 25000
+        && data.foundInDocument is bool
+        && data.pageRefs is list && data.pageRefs.size() <= 30
+        && (data.pageRefs.size() == 0 || data.pageRefs[0] is number)
+        && data.citations is list && data.citations.size() <= 15
+        && (data.citations.size() == 0 || data.citations[0] is map);
+    }
+
     // Default deny all
     match /{document=**} {
       allow read, write: if false;
@@ -158,6 +223,60 @@ service cloud.firestore {
 
       match /bookmarks/{bookmarkId} {
         allow read, write: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      // Private Student PDF Documents (strictly owned by authenticated user)
+      match /pdf_documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidPdfDocument(incoming(), userId, docId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidPdfDocument(incoming(), userId, docId)
+          && incoming().docId == existing().docId
+          && incoming().userId == existing().userId
+          && incoming().fileName == existing().fileName
+          && incoming().fileSize == existing().fileSize
+          && incoming().pageCount == existing().pageCount
+          && incoming().chunkCount == existing().chunkCount
+          && incoming().previewText == existing().previewText
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['summaryData', 'quizData', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+
+        match /chunks/{chunkId} {
+          allow get: if isValidId(userId) && isValidId(docId) && isValidId(chunkId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(docId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(docId)
+            && isValidId(chunkId)
+            && isOwner(userId)
+            && isValidPdfChunk(incoming(), userId, docId, chunkId)
+            && exists(/databases/$(database)/documents/users/$(userId)/pdf_documents/$(docId));
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(docId) && isValidId(chunkId) && isOwner(userId);
+        }
+
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(docId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(docId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(docId)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && isValidPdfStudyMessage(incoming(), userId, docId, messageId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/pdf_documents/$(docId));
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(docId) && isValidId(messageId) && isOwner(userId);
+        }
       }
     }
 

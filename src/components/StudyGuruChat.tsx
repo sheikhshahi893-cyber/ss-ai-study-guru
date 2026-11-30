@@ -34,9 +34,10 @@ import { streamStudyGuru } from "../utils/aiEngine";
 import { getApiUrl } from "../utils/apiUrl";
 import { FormattedResponse } from "./FormattedResponse";
 import { HandwrittenAnswerModal } from "./HandwrittenAnswerModal";
-import { RewardedAdModal } from "./RewardedAdModal";
+import { nativeAdMob } from "../services/admobService";
 import { Printer, Bookmark } from "lucide-react";
 import { addXP } from "../utils/xpManager";
+import { PRIVACY_POLICY_URL } from "../config/links";
 
 interface StudyGuruChatProps {
   currentLang: string;
@@ -78,7 +79,6 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [handwrittenData, setHandwrittenData] = useState<{ question: string; answer: string } | null>(null);
-  const [showQuestionAdModal, setShowQuestionAdModal] = useState<boolean>(false);
   const [selectedZoomImage, setSelectedZoomImage] = useState<string | null>(null);
   const [useGoogleSearch, setUseGoogleSearch] = useState<boolean>(false);
   const [xpToast, setXpToast] = useState<string | null>(null);
@@ -214,12 +214,12 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
           setXpToast(`✨ +10 XP! ${xpRes.leveledUp ? `🎉 LEVEL UP to Lv.${xpRes.newXP.level} (${xpRes.newXP.levelTitle})!` : "Scholar Rank Updated"}`);
           setTimeout(() => setXpToast(null), 3500);
 
-          // Increment question count and trigger sponsor ad every 3 questions
+          // Trigger policy-safe native Interstitial Ad every 3rd question (with 2.5 min global cooldown)
           queryCountRef.current += 1;
           if (queryCountRef.current % 3 === 0) {
             setTimeout(() => {
-              setShowQuestionAdModal(true);
-            }, 1000);
+              nativeAdMob.showInterstitialWithCooldown().catch(() => {});
+            }, 900);
           }
         },
         useGoogleSearch
@@ -458,12 +458,14 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
           <div className="text-center text-[11px] text-slate-500 flex items-center justify-center gap-2 flex-wrap pt-1">
             <span>AI responses are for study guidance. Cross-verify key facts.</span>
             <span>•</span>
-            <button
-              onClick={onOpenPrivacy}
+            <a
+              href={PRIVACY_POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="underline hover:text-slate-800 cursor-pointer"
             >
-              Privacy & Terms
-            </button>
+              Privacy &amp; Terms
+            </a>
           </div>
 
           {/* All Application Features Grid */}
@@ -878,18 +880,6 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
           answerText={handwrittenData.answer}
         />
       )}
-
-      {/* 10-Second AdMob Modal */}
-      <RewardedAdModal
-        isOpen={showQuestionAdModal}
-        onClose={() => setShowQuestionAdModal(false)}
-        durationSeconds={10}
-        rewardTitle="10-Second Sponsor Break"
-        description="Please watch this quick sponsor ad to keep AI Study Guru & Legal Hub completely free for all students."
-        onRewardEarned={() => {
-          setShowQuestionAdModal(false);
-        }}
-      />
     </div>
   );
 };

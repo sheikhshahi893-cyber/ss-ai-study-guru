@@ -40,6 +40,16 @@ import {
   fetchPublishedAnnouncements,
 } from "../../services/companyService";
 import { CompanyEnquiryForm } from "./CompanyEnquiryForm";
+import { PRIVACY_POLICY_URL } from "../../config/links";
+import pdfStudyShowcaseImg from "../../assets/images/pdf_study_showcase_1795977843531.jpg";
+import pdfAiWorkflowImg from "../../assets/images/pdf_ai_workflow_1795977843570.jpg";
+import campusStudySceneImg from "../../assets/images/campus_study_scene_1795977845150.jpg";
+import {
+  LiveInteractiveStudyShowcase,
+  PlayStoreQrCard,
+  StudentPrivacyVaultSection,
+  VerifiedReleaseChangelog,
+} from "./CompanyInteractiveSections";
 
 export type CompanyPageId =
   | "home"
@@ -58,6 +68,7 @@ export type CompanyPageId =
 interface CompanyWebsiteProps {
   initialPage?: CompanyPageId;
   onOpenStudyApp: () => void;
+  onOpenPdfAssistant?: () => void;
   onOpenAdmin: () => void;
 }
 
@@ -140,8 +151,10 @@ const PAGE_META: Record<CompanyPageId, { title: string; description: string }> =
 export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
   initialPage = "home",
   onOpenStudyApp,
+  onOpenPdfAssistant,
   onOpenAdmin,
 }) => {
+  const launchPdfAssistant = onOpenPdfAssistant || onOpenStudyApp;
   const [page, setPage] = useState<CompanyPageId>(initialPage);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -275,13 +288,15 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                   {item.label}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => navigateTo("privacy")}
-                className="px-3 py-2.5 rounded-xl text-xs font-semibold text-left bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer"
+              <a
+                href={PRIVACY_POLICY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-2.5 rounded-xl text-xs font-semibold text-left bg-slate-50 text-slate-700 border border-slate-200 cursor-pointer flex items-center justify-between"
               >
-                Privacy Policy
-              </button>
+                <span>Privacy Policy</span>
+                <ExternalLink className="w-3.5 h-3.5 text-amber-700" />
+              </a>
               <button
                 type="button"
                 onClick={() => navigateTo("terms")}
@@ -422,6 +437,69 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
               </div>
             </section>
 
+            {/* Flagship Upgrade Spotlight: AI PDF Study Assistant */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div className="rounded-3xl overflow-hidden border border-amber-200 bg-white shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+                <div className="lg:col-span-6 h-full">
+                  <img
+                    src={pdfStudyShowcaseImg}
+                    alt="AI PDF Study Assistant – University Textbook and Study Desk Showcase"
+                    className="w-full h-full min-h-[260px] max-h-[420px] object-cover"
+                  />
+                </div>
+                <div className="lg:col-span-6 p-6 sm:p-10 space-y-5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                    <FileText className="w-3.5 h-3.5 text-amber-600" />
+                    <span>NEW LIVE UPGRADE · USA COLLEGE &amp; UNIVERSITY EDITION</span>
+                  </div>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-950 leading-snug">
+                    AI PDF Study Assistant — Turn Dense Textbooks into Clear Mastery
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Built for college and university learners: upload academic PDFs up to 20 MB, ask syllabus questions grounded strictly in your textbook with exact page references, generate chapter summaries and revision notes, and test yourself with MCQ quizzes.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-800">
+                    {[
+                      "Exact page-referenced Q&A",
+                      "Simple step-by-step explanations",
+                      "Chapter summaries & study notes",
+                      "Interactive practice MCQ quizzes",
+                    ].map((point) => (
+                      <div key={point} className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span className="font-medium">{point}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={launchPdfAssistant}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs cursor-pointer"
+                    >
+                      <span>Launch AI PDF Study Assistant</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo("solutions")}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-xs sm:text-sm transition cursor-pointer"
+                    >
+                      See How It Works
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Interactive 3-Study-Styles + Clickable Textbook Quiz Demo */}
+            <LiveInteractiveStudyShowcase onLaunchPdfAssistant={launchPdfAssistant} />
+
+            {/* Scannable Play Store QR Code Card */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6">
+              <PlayStoreQrCard onOpenStudyApp={onOpenStudyApp} />
+            </section>
+
             {/* Founder Spotlight + Updates */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
               <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center gap-6">
@@ -513,6 +591,33 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                   <p className="font-bold text-slate-950">Privacy & Security</p>
                   <p className="text-slate-600">Zero personal data selling, encrypted AI requests, Firebase Authentication, and user-controlled account deletion.</p>
                 </div>
+              </div>
+            </div>
+
+            <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-7">
+                <img
+                  src={campusStudySceneImg}
+                  alt="College and university students collaborating with textbooks and study notes"
+                  className="w-full h-full min-h-[240px] max-h-[380px] object-cover"
+                />
+              </div>
+              <div className="lg:col-span-5 p-6 sm:p-8 space-y-3">
+                <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">Global Campus Vision</p>
+                <h2 className="font-serif text-2xl font-bold text-slate-950">
+                  Serving Both Regional Learners &amp; US University Students
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  From multilingual school revision in South Asia to deep PDF textbook analysis for USA college and university courses, S.S AI Study Guru builds calm, trustworthy academic tools for real study sessions.
+                </p>
+                <button
+                  type="button"
+                  onClick={launchPdfAssistant}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs transition cursor-pointer"
+                >
+                  <span>Open AI PDF Study Assistant</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           </div>
@@ -609,9 +714,52 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
               </a>
             </div>
 
+            {/* Featured AI PDF Study Assistant Product Card */}
+            <div className="rounded-3xl overflow-hidden border border-amber-200 bg-white shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5">
+                <img
+                  src={pdfStudyShowcaseImg}
+                  alt="AI PDF Study Assistant Workspace Preview"
+                  className="w-full h-full min-h-[240px] max-h-[360px] object-cover"
+                />
+              </div>
+              <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="px-2.5 py-1 rounded bg-amber-100 text-amber-800 font-bold text-[11px] uppercase">
+                    NEW LIVE FEATURE · USA COLLEGE EDITION
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500">Web · Android · iOS Responsive</span>
+                </div>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-950">
+                  AI PDF Study Assistant
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Designed for college textbooks, lecture slides, and research papers. Upload PDFs privately to your student vault, get page-cited answers, simplified step-by-step explanations, chapter summaries, revision notes, and MCQ practice quizzes.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={launchPdfAssistant}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>Try AI PDF Study Assistant Now</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo("technology")}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-xs sm:text-sm cursor-pointer"
+                  >
+                    Inspect Architecture
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Verified Core Features */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
+                { title: "AI PDF Study Assistant", desc: "Upload PDF textbooks for page-referenced Q&A, summaries, notes & MCQ quizzes." },
                 { title: "AI Study Assistant", desc: "Structured textbook Answer + Explain tutoring." },
                 { title: "Smart Study Notes", desc: "Saved study notebooks, bookmarks & touch slate." },
                 { title: "Homework Help", desc: "Camera Homework Scanner & step-by-step Math Solver." },
@@ -693,6 +841,10 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Play Store QR & Verified Release Changelog */}
+            <PlayStoreQrCard onOpenStudyApp={onOpenStudyApp} compact />
+            <VerifiedReleaseChangelog />
           </div>
         )}
 
@@ -744,6 +896,35 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                 );
               })}
             </div>
+
+            <div className="rounded-3xl overflow-hidden border border-slate-200 bg-slate-950 text-white shadow-md grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5">
+                <img
+                  src={pdfAiWorkflowImg}
+                  alt="AI PDF Knowledge Extraction and Study Workflow"
+                  className="w-full h-full max-h-[340px] object-cover"
+                />
+              </div>
+              <div className="lg:col-span-7 p-6 sm:p-10 space-y-4">
+                <p className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                  College &amp; University PDF Workflow
+                </p>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+                  From Raw PDF Textbook to Page-Grounded Q&amp;A &amp; Practice Quizzes
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Our AI PDF Study Assistant extracts text page by page, retrieves the exact relevant sections for each student question, displays clickable page citations and source quotes, and turns chapters into structured notes and MCQs.
+                </p>
+                <button
+                  type="button"
+                  onClick={launchPdfAssistant}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>Open AI PDF Study Assistant</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -758,6 +939,27 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 Our architecture combines modern generative AI routing, server-side key isolation, Firebase Authentication, hardened Firestore security rules, and mobile Capacitor packaging.
               </p>
+            </div>
+
+            <div className="rounded-3xl overflow-hidden border border-slate-200 bg-slate-950 text-white shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5">
+                <img
+                  src={pdfAiWorkflowImg}
+                  alt="Server-Side PDF Chunking and Retrieval Architecture"
+                  className="w-full h-full max-h-[320px] object-cover"
+                />
+              </div>
+              <div className="lg:col-span-7 p-6 sm:p-8 space-y-3">
+                <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+                  Document Retrieval Pipeline
+                </span>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">
+                  Private PDF Chunking, Page Citation &amp; Server-Side AI Proxy
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Uploaded PDFs are validated server-side (`%PDF-` header &amp; size checks), parsed per page, chunked into owner-isolated Firestore records protected by Firebase Bearer verification, and answered strictly from retrieved document pages without exposing API keys to client devices.
+                </p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -795,6 +997,9 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                 );
               })}
             </div>
+
+            {/* Interactive 4-Step Zero-Trust Student Privacy Vault */}
+            <StudentPrivacyVaultSection />
           </div>
         )}
 
@@ -894,6 +1099,17 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                 <p className="text-sm text-slate-600 leading-relaxed">
                   S.S AI Study Guru operates transparently as a founder-led, early-stage AI EdTech startup. We publish only real product milestones and never present speculative or fictional financial figures.
                 </p>
+              </div>
+
+              <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs">
+                <img
+                  src={campusStudySceneImg}
+                  alt="University students studying with S.S AI Study Guru"
+                  className="w-full aspect-video object-cover"
+                />
+                <div className="px-4 py-3 text-xs text-slate-600 border-t border-slate-200">
+                  Expanding from South Asian multilingual learners to USA college &amp; university PDF study workflows.
+                </div>
               </div>
 
               <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3 text-xs sm:text-sm text-slate-700">
@@ -1037,6 +1253,17 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
               <p>
                 S.S AI Study Guru is a private, independent Education Technology initiative and is not affiliated with any government agency, examination board, or court.
               </p>
+              <div className="pt-2">
+                <a
+                  href={PRIVACY_POLICY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition"
+                >
+                  <span>Open Full Official Privacy Policy</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
           </div>
         )}
@@ -1103,7 +1330,15 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
               <button type="button" onClick={() => navigateTo("investors")} className="hover:text-amber-700 cursor-pointer">Investor Relations</button>
               <button type="button" onClick={() => navigateTo("careers")} className="hover:text-amber-700 cursor-pointer">Careers</button>
               <button type="button" onClick={() => navigateTo("contact")} className="hover:text-amber-700 cursor-pointer">Contact Us</button>
-              <button type="button" onClick={() => navigateTo("privacy")} className="hover:text-amber-700 cursor-pointer">Privacy Policy</button>
+              <a
+                href={PRIVACY_POLICY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-amber-700 cursor-pointer inline-flex items-center gap-1"
+              >
+                <span>Privacy Policy</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
               <button type="button" onClick={() => navigateTo("terms")} className="hover:text-amber-700 cursor-pointer">Terms & Conditions</button>
             </div>
           </div>

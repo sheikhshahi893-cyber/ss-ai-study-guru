@@ -1,7 +1,7 @@
 // S.S AI Study Guru - Progressive Web App Service Worker
 // Founded by Shahid Ahmad Sheikh
 
-const CACHE_NAME = 'ss-study-guru-v8';
+const CACHE_NAME = 'ss-study-guru-v10';
 
 const PRECACHE_ASSETS = [
   '/',

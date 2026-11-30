@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { tryHybridCheatSheet } from "../services/hybridAiService";
 import { getFallbackAnswer } from "../utils/aiEngine";
+import { nativeAdMob } from "../services/admobService";
 
 interface GuaranteedQuestion {
   question: string;
@@ -267,6 +268,9 @@ export const CheatSheetStudio: React.FC<{
       setSheet(buildOfflineCheatSheet(targetTopic, selectedGrade));
     } finally {
       setLoading(false);
+      setTimeout(() => {
+        nativeAdMob.showInterstitialWithCooldown().catch(() => {});
+      }, 900);
     }
   };
 

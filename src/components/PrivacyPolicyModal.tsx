@@ -114,7 +114,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <div className="pt-1 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>© 2026 S.S AI Study Guru • All Rights Reserved</span>
             <a
-              href="/privacy.html"
+              href="https://sheikhshahi893-cyber.github.io/privacy-policy/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-amber-800 font-bold hover:underline"
