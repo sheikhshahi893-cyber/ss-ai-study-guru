@@ -137,7 +137,10 @@ export async function requireFirebaseAuth(
 ): Promise<void> {
   const authHeader = req.headers.authorization || "";
   if (!authHeader.startsWith("Bearer ")) {
-    res.status(401).json({ error: "Authentication required. Please sign in to use AI PDF Study Assistant." });
+    const featureName = req.path.startsWith("/api/training")
+      ? "S.S AI Training Arena"
+      : "AI PDF Study Assistant";
+    res.status(401).json({ error: `Authentication required. Please sign in to use ${featureName}.` });
     return;
   }
 

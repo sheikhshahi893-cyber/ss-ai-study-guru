@@ -12,6 +12,17 @@ import {
   runPdfQuizWithAi,
   type PdfChunkRecord,
 } from "./server/pdfAssistant";
+import {
+  getTrainingQuota,
+  grantAdTrainingUnlock,
+  consumeTrainingSessionCredit,
+  consumeEvaluationTurn,
+  normalizeTrack,
+  normalizeLevel,
+  normalizeCoachLanguage,
+  startTrainingWithAi,
+  evaluateTrainingWithAi,
+} from "./server/trainingArena";
 
 function loadEnvFile(): void {
   try {
@@ -630,23 +641,23 @@ async function startServer() {
     ? (process.env.PORT ? parseInt(process.env.PORT, 10) : 3000)
     : 3000;
 
-  // Global CORS and PWABuilder bot compatibility headers (strict origin check on authenticated /api/pdf routes)
+  // Global CORS and PWABuilder bot compatibility headers (strict origin check on authenticated /api/pdf and /api/training routes)
   app.use((req, res, next) => {
     const reqOrigin = String(req.headers.origin || "");
-    if (req.path.startsWith("/api/pdf")) {
-      const isAllowedPdfOrigin =
+    if (req.path.startsWith("/api/pdf") || req.path.startsWith("/api/training")) {
+      const isAllowedStrictOrigin =
         reqOrigin === "https://localhost" ||
         reqOrigin === "capacitor://localhost" ||
         /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) ||
         /^https:\/\/[a-z0-9-]+\.(?:asia-southeast1\.)?run\.app$/i.test(reqOrigin);
-      if (isAllowedPdfOrigin) {
+      if (isAllowedStrictOrigin) {
         res.setHeader("Access-Control-Allow-Origin", reqOrigin);
         res.setHeader("Vary", "Origin");
       }
-      res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
       if (req.method === "OPTIONS") {
-        return res.sendStatus(isAllowedPdfOrigin || !reqOrigin ? 204 : 403);
+        return res.sendStatus(isAllowedStrictOrigin || !reqOrigin ? 204 : 403);
       }
       return next();
     }
@@ -767,6 +778,30 @@ Sitemap: ${baseUrl}/sitemap.xml
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=training</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=training&amp;lab=interview</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=training&amp;lab=car</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=training&amp;lab=medical</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>${baseUrl}/privacy-policy</loc>
@@ -1698,6 +1733,124 @@ Citizen Grievance / Problem:
     } catch (error: any) {
       return res.status(500).json({
         error: error?.message || "Failed to generate practice quiz from PDF.",
+      });
+    }
+  });
+
+  // Dedicated AI Training Arena Routes (Firebase Auth + Daily Rate/Session Control)
+  app.get("/api/training/quota", requireFirebaseAuth, (req, res) => {
+    const uid = String((req as any).firebaseUser?.uid || "");
+    return res.json({ quota: getTrainingQuota(uid) });
+  });
+
+  app.post("/api/training/unlock-ad", requireFirebaseAuth, (req, res) => {
+    const uid = String((req as any).firebaseUser?.uid || "");
+    const outcome = grantAdTrainingUnlock(uid);
+    if (!outcome.granted) {
+      return res.status(429).json({
+        error: outcome.error || "Daily unlock limit reached.",
+        quota: outcome.quota,
+      });
+    }
+    return res.json({ granted: true, quota: outcome.quota });
+  });
+
+  app.post("/api/training/start", requireFirebaseAuth, async (req, res) => {
+    try {
+      const uid = String((req as any).firebaseUser?.uid || "");
+      const credit = consumeTrainingSessionCredit(uid);
+      if (!credit.allowed) {
+        return res.status(429).json({
+          code: "QUOTA_EXCEEDED",
+          error: "Your free daily training rounds are finished. Watch 1 short rewarded ad to unlock another training round!",
+          quota: credit.quota,
+        });
+      }
+
+      const { track, level, coachLang, topic } = req.body || {};
+      const result = await startTrainingWithAi({
+        getAi: () => getGenAIForCall(),
+        rotateKey: rotateApiKey,
+        models: MODELS_FALLBACK,
+        track: normalizeTrack(track),
+        level: normalizeLevel(level),
+        coachLang: normalizeCoachLanguage(coachLang),
+        topic: typeof topic === "string" ? topic : "",
+        quota: credit.quota,
+      });
+
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error?.message || "Unable to start AI training session.",
+      });
+    }
+  });
+
+  app.post("/api/training/evaluate", requireFirebaseAuth, async (req, res) => {
+    try {
+      const uid = String((req as any).firebaseUser?.uid || "");
+      if (!consumeEvaluationTurn(uid)) {
+        return res.status(429).json({
+          code: "DAILY_TURNS_CAP",
+          error: "Daily practice evaluation limit reached. Come back tomorrow to continue training!",
+          quota: getTrainingQuota(uid),
+        });
+      }
+
+      const {
+        track,
+        level,
+        coachLang,
+        topic = "",
+        question = "",
+        studentAnswer = "",
+        turnNumber = 1,
+        totalTurns = 4,
+        history = [],
+      } = req.body || {};
+
+      if (typeof question !== "string" || !question.trim()) {
+        return res.status(400).json({ error: "Question context is required." });
+      }
+      if (typeof studentAnswer !== "string" || studentAnswer.trim().length < 2) {
+        return res.status(400).json({ error: "Please speak or type your answer before submitting." });
+      }
+
+      const safeHistory = Array.isArray(history)
+        ? history
+            .filter((h) => h && typeof h.question === "string" && typeof h.answer === "string")
+            .slice(-4)
+            .map((h) => ({
+              question: String(h.question).slice(0, 300),
+              answer: String(h.answer).slice(0, 600),
+              score: Number(h.score) || 6,
+            }))
+        : [];
+
+      const clampedTotal = Math.min(6, Math.max(1, Number(totalTurns) || 4));
+      const clampedTurn = Math.min(clampedTotal, Math.max(1, Number(turnNumber) || 1));
+
+      const evaluation = await evaluateTrainingWithAi({
+        getAi: () => getGenAIForCall(),
+        rotateKey: rotateApiKey,
+        models: MODELS_FALLBACK,
+        track: normalizeTrack(track),
+        level: normalizeLevel(level),
+        coachLang: normalizeCoachLanguage(coachLang),
+        topic: typeof topic === "string" ? topic.slice(0, 120) : "",
+        question: question.trim().slice(0, 600),
+        studentAnswer: studentAnswer.trim().slice(0, 1500),
+        turnNumber: clampedTurn,
+        totalTurns: clampedTotal,
+        history: safeHistory,
+        quota: getTrainingQuota(uid),
+      });
+
+      return res.json(evaluation);
+    } catch (error: any) {
+      return res.status(500).json({
+        error: error?.message || "Failed to evaluate your answer. Please retry.",
       });
     }
   });

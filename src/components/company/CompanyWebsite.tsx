@@ -69,6 +69,7 @@ interface CompanyWebsiteProps {
   initialPage?: CompanyPageId;
   onOpenStudyApp: () => void;
   onOpenPdfAssistant?: () => void;
+  onOpenTraining?: () => void;
   onOpenAdmin: () => void;
 }
 
@@ -152,9 +153,11 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
   initialPage = "home",
   onOpenStudyApp,
   onOpenPdfAssistant,
+  onOpenTraining,
   onOpenAdmin,
 }) => {
   const launchPdfAssistant = onOpenPdfAssistant || onOpenStudyApp;
+  const launchTrainingArena = onOpenTraining || onOpenStudyApp;
   const [page, setPage] = useState<CompanyPageId>(initialPage);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -250,6 +253,13 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
 
           {/* Action CTA + Mobile Hamburger */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={launchTrainingArena}
+              className="hidden sm:flex px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs transition items-center gap-1.5 cursor-pointer"
+            >
+              <span>Training Arena</span>
+            </button>
             <button
               type="button"
               onClick={onOpenStudyApp}
@@ -754,6 +764,29 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
                   </button>
                 </div>
               </div>
+            </div>
+
+            {/* S.S AI Training Arena Spotlight Card */}
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">
+                  Dedicated Student Portal · Live
+                </p>
+                <h2 className="font-serif text-2xl font-bold text-slate-950">
+                  S.S AI Training Arena (Spoken English, Viva &amp; Interview Coach)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Hands-on voice and typed interview training for Spoken English, College Practical Viva, Govt/JKSSB/UPSC panels, and Job HR interviews — complete with 1–10 scoring, spoken answer rewrites, and coaching tips across 5 languages.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={launchTrainingArena}
+                className="min-h-[46px] px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-amber-400 font-bold text-xs sm:text-sm inline-flex items-center gap-2 shrink-0 cursor-pointer"
+              >
+                <span>Open AI Training Arena</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
 
             {/* Verified Core Features */}

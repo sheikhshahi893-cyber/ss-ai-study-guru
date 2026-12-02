@@ -123,6 +123,17 @@ export const DEFAULT_COMPANY_CONTENT: CompanyContent = {
 
 export const DEFAULT_PRODUCTS: CompanyProduct[] = [
   {
+    productId: "ss-ai-training-arena",
+    name: "S.S AI Training Arena (Spoken English, Viva & Interview Coach)",
+    tagline: "Live voice & typed practice with honest examiner scoring and multilingual coaching",
+    description:
+      "Dedicated training portal where students practice Spoken English, College/Board Practical Viva, Govt/JKSSB/UPSC Interviews, and Job HR Interviews — receiving realistic 1–10 scoring, better spoken rewrites, and coaching feedback in Hinglish, Urdu, Hindi, Kashmiri, and English.",
+    category: "AI Voice & Career Training",
+    status: "live",
+    version: "v2.0.1 · Live",
+    playStoreUrl: PLAY_STORE_URL,
+  },
+  {
     productId: "ss-ai-pdf-study-assistant",
     name: "AI PDF Study Assistant (College & University Edition)",
     tagline: "Upload textbooks & lecture notes for page-grounded Q&A, summaries & quizzes",

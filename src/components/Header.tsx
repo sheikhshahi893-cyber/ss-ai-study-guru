@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Bookmark as BookmarkIcon, Globe, User } from "lucide-react";
+import { CheckCircle2, Bookmark as BookmarkIcon, Globe, User, Award } from "lucide-react";
 import { Language } from "../types";
 import { UserProfile } from "../services/firebaseService";
 
@@ -13,6 +13,7 @@ interface HeaderProps {
   authUser?: UserProfile | null;
   isGuest?: boolean;
   onOpenAccount?: () => void;
+  onOpenTraining?: () => void;
   onOpenLogin?: () => void;
 }
 
@@ -26,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   authUser,
   isGuest,
   onOpenAccount,
+  onOpenTraining,
   onOpenLogin,
 }) => {
   return (
@@ -54,6 +56,17 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
+              {onOpenTraining && (
+                <button
+                  type="button"
+                  onClick={onOpenTraining}
+                  className="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                  title="Open S.S AI Training Arena (Interview, Viva & Spoken English)"
+                >
+                  <Award className="w-3.5 h-3.5 text-amber-700" />
+                  <span>Training</span>
+                </button>
+              )}
               <button
                 onClick={onOpenBookmarks}
                 className="p-1.5 text-amber-600 hover:text-amber-700 rounded-full hover:bg-amber-50 transition cursor-pointer"

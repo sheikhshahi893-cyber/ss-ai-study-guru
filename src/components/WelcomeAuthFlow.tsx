@@ -35,6 +35,7 @@ interface WelcomeAuthFlowProps {
   onContinueAsGuest: () => void;
   onOpenPrivacy: () => void;
   onOpenCompany?: () => void;
+  onOpenTraining?: () => void;
 }
 
 const FEATURE_CARDS = [
@@ -92,6 +93,7 @@ export const WelcomeAuthFlow: React.FC<WelcomeAuthFlowProps> = ({
   onContinueAsGuest,
   onOpenPrivacy,
   onOpenCompany,
+  onOpenTraining,
 }) => {
   const [view, setView] = useState<AuthScreenView>(initialView);
   const [forgotMode, setForgotMode] = useState(false);
@@ -723,6 +725,18 @@ export const WelcomeAuthFlow: React.FC<WelcomeAuthFlowProps> = ({
         <span className="font-semibold text-slate-800">S.S AI Study Guru</span>
         <span className="mx-2">·</span>
         <span>Founded by Shahid Ahmad Sheikh</span>
+        {onOpenTraining && (
+          <>
+            <span className="mx-2">·</span>
+            <button
+              type="button"
+              onClick={onOpenTraining}
+              className="text-amber-700 hover:underline underline-offset-2 font-semibold cursor-pointer"
+            >
+              AI Training Arena
+            </button>
+          </>
+        )}
         {onOpenCompany && (
           <>
             <span className="mx-2">·</span>

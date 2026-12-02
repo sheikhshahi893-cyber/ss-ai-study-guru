@@ -41,6 +41,7 @@ import { WelcomeAuthFlow, AuthScreenView } from "./components/WelcomeAuthFlow";
 import { AccountModal } from "./components/AccountModal";
 import { CompanyWebsite, CompanyPageId } from "./components/company/CompanyWebsite";
 import { CompanyAdminDashboard } from "./components/company/CompanyAdminDashboard";
+import { TrainingPortal, TrainingLabId } from "./components/TrainingPortal";
 import { AdBanner } from "./components/AdBanner";
 import { getApiUrl } from "./utils/apiUrl";
 import { PRIVACY_POLICY_URL } from "./config/links";
@@ -70,14 +71,23 @@ export function App() {
   const [isGuest, setIsGuest] = useState(false);
   const [authView, setAuthView] = useState<AuthScreenView>("welcome");
 
-  // Company Platform & Separate Admin Portal navigation
-  const [portalMode, setPortalMode] = useState<"app" | "company" | "admin">(() => {
+  // Company Platform, Dedicated Training Portal & Admin Portal navigation
+  const [portalMode, setPortalMode] = useState<"app" | "company" | "admin" | "training">(() => {
     if (typeof window === "undefined") return "app";
     const params = new URLSearchParams(window.location.search);
     const v = params.get("view");
     if (v === "admin" || window.location.hash === "#admin") return "admin";
     if (v === "company" || window.location.hash.startsWith("#company")) return "company";
+    if (v === "training" || window.location.hash.startsWith("#training")) return "training";
     return "app";
+  });
+  const [postAuthPortal, setPostAuthPortal] = useState<"app" | "training">("app");
+  const [trainingInitialLab, setTrainingInitialLab] = useState<TrainingLabId>(() => {
+    if (typeof window === "undefined") return "hub";
+    const params = new URLSearchParams(window.location.search);
+    const l = params.get("lab");
+    if (l === "interview" || l === "car" || l === "medical") return l;
+    return "hub";
   });
   const [companyInitialPage, setCompanyInitialPage] = useState<CompanyPageId>(() => {
     if (typeof window === "undefined") return "home";
@@ -93,8 +103,29 @@ export function App() {
       const url = new URL(window.location.href);
       url.searchParams.set("view", "company");
       url.searchParams.set("page", pageId);
+      url.searchParams.delete("lab");
       window.history.replaceState({}, "", url.toString());
     } catch {}
+  };
+
+  const syncTrainingUrl = (lab: TrainingLabId) => {
+    setTrainingInitialLab(lab);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("view", "training");
+      url.searchParams.delete("page");
+      if (lab === "hub") {
+        url.searchParams.delete("lab");
+      } else {
+        url.searchParams.set("lab", lab);
+      }
+      window.history.replaceState({}, "", url.toString());
+    } catch {}
+  };
+
+  const openTrainingPortal = (lab: TrainingLabId = "hub") => {
+    setPortalMode("training");
+    syncTrainingUrl(lab);
   };
 
   const openAdminPortal = () => {
@@ -103,6 +134,7 @@ export function App() {
       const url = new URL(window.location.href);
       url.searchParams.set("view", "admin");
       url.searchParams.delete("page");
+      url.searchParams.delete("lab");
       window.history.replaceState({}, "", url.toString());
     } catch {}
   };
@@ -113,6 +145,7 @@ export function App() {
       const url = new URL(window.location.href);
       url.searchParams.delete("view");
       url.searchParams.delete("page");
+      url.searchParams.delete("lab");
       window.history.replaceState({}, "", url.toString());
     } catch {}
   };
@@ -230,7 +263,33 @@ export function App() {
         initialPage={companyInitialPage}
         onOpenStudyApp={returnToStudyApp}
         onOpenPdfAssistant={openPdfAssistantFromCompany}
+        onOpenTraining={() => openTrainingPortal("hub")}
         onOpenAdmin={openAdminPortal}
+      />
+    );
+  }
+
+  if (portalMode === "training") {
+    return (
+      <TrainingPortal
+        authUser={authUser}
+        initialLang={currentLang}
+        initialLab={trainingInitialLab}
+        onLabChange={syncTrainingUrl}
+        onReturnToStudyApp={returnToStudyApp}
+        onOpenCompany={() => openCompanyPortal("home")}
+        onRequestLogin={() => {
+          setPostAuthPortal("training");
+          setAuthView("login");
+          setIsGuest(false);
+          setPortalMode("app");
+        }}
+        onRequestRegister={() => {
+          setPostAuthPortal("training");
+          setAuthView("register");
+          setIsGuest(false);
+          setPortalMode("app");
+        }}
       />
     );
   }
@@ -256,6 +315,10 @@ export function App() {
           onAuthenticated={(profile) => {
             setAuthUser(profile);
             setIsGuest(false);
+            if (postAuthPortal === "training") {
+              setPostAuthPortal("app");
+              openTrainingPortal(trainingInitialLab);
+            }
           }}
           onContinueAsGuest={() => {
             setIsGuest(true);
@@ -263,6 +326,7 @@ export function App() {
           }}
           onOpenPrivacy={() => setShowPrivacy(true)}
           onOpenCompany={() => openCompanyPortal("home")}
+          onOpenTraining={() => openTrainingPortal("hub")}
         />
         <PrivacyModal isOpen={showPrivacy} onClose={() => setShowPrivacy(false)} />
       </>
@@ -281,6 +345,7 @@ export function App() {
         authUser={authUser}
         isGuest={isGuest}
         onOpenAccount={() => setShowAccount(true)}
+        onOpenTraining={openTrainingPortal}
         onOpenLogin={() => {
           setAuthView("login");
           setIsGuest(false);
@@ -444,6 +509,13 @@ export function App() {
       <footer className="bg-white border-t border-slate-200 py-3.5 px-4 text-center text-xs text-slate-500">
         <div className="flex items-center justify-center gap-3 flex-wrap font-medium">
           <span className="text-slate-700 font-semibold">S.S AI Study Guru</span>
+          <span>•</span>
+          <button
+            onClick={() => openTrainingPortal("hub")}
+            className="hover:underline text-amber-700 font-semibold hover:text-amber-800 cursor-pointer transition-colors"
+          >
+            AI Training Arena
+          </button>
           <span>•</span>
           <button
             onClick={() => openCompanyPortal("home")}
