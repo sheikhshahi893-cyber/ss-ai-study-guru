@@ -6,12 +6,16 @@ interface AdBannerProps {
   className?: string;
 }
 
+// Track active banner mounts across views so switching between Study App & Company Partnerships keeps the bottom banner continuous without flicker
+let activeBannerMounts = 0;
+
 export const AdBanner: React.FC<AdBannerProps> = ({ className = "" }) => {
   const pushedRef = useRef(false);
   const isNative = Capacitor.isNativePlatform();
 
   useEffect(() => {
     let active = true;
+    activeBannerMounts += 1;
 
     if (isNative) {
       nativeAdMob.initialize().then(() => {
@@ -32,14 +36,19 @@ export const AdBanner: React.FC<AdBannerProps> = ({ className = "" }) => {
 
     return () => {
       active = false;
+      activeBannerMounts = Math.max(0, activeBannerMounts - 1);
       if (isNative) {
-        nativeAdMob.hideBanner().catch(() => {});
+        setTimeout(() => {
+          if (activeBannerMounts === 0) {
+            nativeAdMob.hideBanner().catch(() => {});
+          }
+        }, 120);
       }
     };
   }, [isNative]);
 
   if (isNative) {
-    // Reserve clean bottom breathing room for the native Android AdMob banner
+    // Reserve clean bottom breathing room for the continuous native Android AdMob banner
     return <div className="h-14 w-full shrink-0" aria-hidden="true" />;
   }
 

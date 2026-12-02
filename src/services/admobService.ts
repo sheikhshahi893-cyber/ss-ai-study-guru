@@ -77,7 +77,7 @@ class NativeAdMobService {
       }
 
       if (this.isBannerShowing) {
-        await this.removeBanner();
+        return { success: true, message: "Banner already displaying continuously" };
       }
 
       this.lastBannerStatus = { status: "loading", message: "Requesting AdMob ad...", timestamp: new Date().toLocaleTimeString() };
@@ -134,6 +134,10 @@ class NativeAdMobService {
    * Shows an Interstitial ad
    */
   async showInterstitial(forceTest?: boolean): Promise<{ success: boolean; message: string }> {
+    if (this.isShowingInterstitial) {
+      return { success: false, message: "Interstitial already in progress" };
+    }
+    this.isShowingInterstitial = true;
     try {
       if (!this.isInitialized) await this.initialize();
 
@@ -159,6 +163,8 @@ class NativeAdMobService {
       const msg = error?.message || String(error);
       this.lastInterstitialStatus = { status: "error", message: msg, timestamp: new Date().toLocaleTimeString() };
       return { success: false, message: msg };
+    } finally {
+      this.isShowingInterstitial = false;
     }
   }
 

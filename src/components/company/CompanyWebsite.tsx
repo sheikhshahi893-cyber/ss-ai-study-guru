@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { AdBanner } from "../AdBanner";
+import { nativeAdMob } from "../../services/admobService";
 import {
   Menu,
   X,
@@ -170,6 +172,8 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
     "institution" | "software" | "marketing" | "business"
   >("institution");
 
+  const lastCompanyAdAtRef = useRef<number>(0);
+
   useEffect(() => {
     Promise.all([
       fetchPublicCompanyContent(),
@@ -183,6 +187,18 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
       })
       .catch(() => {});
   }, []);
+
+  // Show Interstitial Ad first when opening Company & Partnerships (and again on Partnerships tab after 30s cooldown)
+  useEffect(() => {
+    const now = Date.now();
+    const isEntry = lastCompanyAdAtRef.current === 0;
+    const isPartnershipsRevisit = page === "partnerships" && now - lastCompanyAdAtRef.current > 30_000;
+
+    if (isEntry || isPartnershipsRevisit) {
+      lastCompanyAdAtRef.current = now;
+      nativeAdMob.showInterstitial().catch(() => {});
+    }
+  }, [page]);
 
   useEffect(() => {
     const meta = PAGE_META[page] || PAGE_META.home;
@@ -1415,6 +1431,9 @@ export const CompanyWebsite: React.FC<CompanyWebsiteProps> = ({
           © {new Date().getFullYear()} S.S AI Study Guru · Founded by Shahid Ahmad Sheikh. All Rights Reserved.
         </div>
       </footer>
+
+      {/* Continuous Bottom Banner Ad across all Company & Partnerships pages */}
+      <AdBanner className="pt-2" />
     </div>
   );
 };
