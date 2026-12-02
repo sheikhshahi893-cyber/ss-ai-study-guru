@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { speakWithHdVoice, stopAllSpeech } from "../utils/voiceHelper";
 import {
   BookOpen,
   Search,
@@ -84,51 +85,39 @@ export const HolyQuranSuite: React.FC<HolyQuranSuiteProps> = ({
       audioInstanceRef.current.currentTime = 0;
       audioInstanceRef.current = null;
     }
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
     setIsPlayingAudio(false);
     setActiveAudioAyah(null);
     setAudioStatusLabel("");
   };
 
-  // Speak translation using speech synthesis with correct locale
-  const speakTextTranslation = (text: string, lang: "kashmiri" | "urdu" | "hindi" | "english", onComplete?: () => void) => {
-    if (typeof window === "undefined" || !('speechSynthesis' in window)) {
-      if (onComplete) onComplete();
-      return;
-    }
+  // Speak translation using HD Studio Voice (with Android native TTS & web fallback)
+  const speakTextTranslation = (
+    text: string,
+    lang: "kashmiri" | "urdu" | "hindi" | "english",
+    onComplete?: () => void
+  ) => {
+    const speechCode =
+      lang === "urdu" || lang === "kashmiri"
+        ? "ur-PK"
+        : lang === "hindi"
+        ? "hi-IN"
+        : "en-IN";
 
-    window.speechSynthesis.cancel();
-
-    // Clean text from arabic diacritics / markers if any
-    const cleanText = text.replace(/[\u064B-\u0652]/g, "").trim();
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-
-    // Pick appropriate voice or locale
-    if (lang === "urdu" || lang === "kashmiri") {
-      utterance.lang = "ur-PK";
-      utterance.rate = 0.88; // respectful, calm pace
-      utterance.pitch = 1.0;
-    } else if (lang === "hindi") {
-      utterance.lang = "hi-IN";
-      utterance.rate = 0.9;
-    } else {
-      utterance.lang = "en-US";
-      utterance.rate = 0.92;
-    }
-
-    utterance.onend = () => {
-      setAudioStatusLabel("");
-      if (onComplete) onComplete();
-    };
-
-    utterance.onerror = () => {
-      setAudioStatusLabel("");
-      if (onComplete) onComplete();
-    };
-
-    window.speechSynthesis.speak(utterance);
+    void speakWithHdVoice({
+      text,
+      language: lang,
+      speechCode,
+      rate: lang === "english" ? 0.94 : 0.90,
+      onEnd: () => {
+        setAudioStatusLabel("");
+        if (onComplete) onComplete();
+      },
+      onError: () => {
+        setAudioStatusLabel("");
+        if (onComplete) onComplete();
+      },
+    });
   };
 
   const getTranslationTextForAyah = (ayah: AyahItem): string => {

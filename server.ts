@@ -23,6 +23,11 @@ import {
   startTrainingWithAi,
   evaluateTrainingWithAi,
 } from "./server/trainingArena";
+import {
+  buildStrictLanguageInstructionBlock,
+  getLanguageDirective,
+  wrapQueryWithLanguageLock,
+} from "./src/data/languageDirectives";
 
 function loadEnvFile(): void {
   try {
@@ -64,13 +69,7 @@ SPECIFIC SUBJECT ADAPTATIONS:
 - For Coding / Computer Science: State what the code achieves in **Answer:**, then in **Explain:** provide clean code snippet, how each line works, and Scoring / Exam Tip (time complexity/edge cases).
 - For Casual Greetings (e.g., "Salam", "Hi", "Aap kaun ho"): Greet politely and warmly as S.S AI Study Guru created by Shahid Ahmad Sheikh.
 
-LANGUAGE RULES:
-- Fluently respond in the user's chosen language (${language}):
-  - If 'hinglish': Use natural, friendly Roman Urdu (e.g., "15 August 1947 ko British rule se azad hua", "Newton ka teesra qanoon yeh kehta hai...").
-  - If 'urdu': Use standard Urdu script (اردو).
-  - If 'hindi': Use standard Hindi script (हिन्दी).
-  - If 'english': Use formal, high-standard English.
-  - If 'kashmiri': Use Kashmiri / Urdu script.
+${buildStrictLanguageInstructionBlock(language)}
 - Keep explanations punchy, structured, student-friendly, and crystal clear. Never write unstructured walls of text!`;
 
 function getApiKeys(): string[] {
@@ -310,15 +309,20 @@ Kashmir mein chai sirf aik drink nahi balki rooz-marrah culture aur mehmaan-nawa
     }
     if (!clean || clean.length < 2) return null;
 
-    // Detect if search has Devanagari or Urdu
+    // Prefer user's selected Wikipedia language edition when different from English
+    const directive = getLanguageDirective(language);
     const hasDevanagari = /[\u0900-\u097F]/.test(clean);
     const hasUrduScript = /[\u0600-\u06FF]/.test(clean);
-    const wikiLang = hasDevanagari ? "hi" : (hasUrduScript ? "ur" : "en");
+    const inputWikiLang = hasDevanagari ? "hi" : hasUrduScript ? "ur" : "en";
+    const preferredWikiLang =
+      directive.wikiLang && directive.wikiLang !== "en" && inputWikiLang === directive.wikiLang
+        ? directive.wikiLang
+        : inputWikiLang;
 
     // Step A: Opensearch
     let targetTitle = clean;
     try {
-      const openUrl = `https://${wikiLang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(clean)}&limit=3&namespace=0&origin=*&format=json`;
+      const openUrl = `https://${preferredWikiLang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(clean)}&limit=3&namespace=0&origin=*&format=json`;
       const openRes = await fetch(openUrl, {
         headers: { "User-Agent": "SS-AI-StudyGuru/1.0 (Educational Assistant)" }
       });
@@ -331,13 +335,13 @@ Kashmir mein chai sirf aik drink nahi balki rooz-marrah culture aur mehmaan-nawa
     } catch {}
 
     // Step B: Fetch verified article summary
-    let wikiUrl = `https://${wikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(targetTitle)}`;
+    let wikiUrl = `https://${preferredWikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(targetTitle)}`;
     let wikiRes = await fetch(wikiUrl, {
       headers: { "User-Agent": "SS-AI-StudyGuru/1.0 (Educational Assistant)" }
     });
 
-    // If Hindi/Urdu lookup yielded nothing, try English Wikipedia with original or transliterated target
-    if (!wikiRes.ok && wikiLang !== "en") {
+    // If non-English lookup yielded nothing, resolve on English Wikipedia and follow inter-language link if needed
+    if (!wikiRes.ok && preferredWikiLang !== "en") {
       try {
         const fallbackEnUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(clean)}&limit=3&namespace=0&origin=*&format=json`;
         const fbRes = await fetch(fallbackEnUrl, { headers: { "User-Agent": "SS-AI-StudyGuru/1.0" } });
@@ -347,6 +351,32 @@ Kashmir mein chai sirf aik drink nahi balki rooz-marrah culture aur mehmaan-nawa
             targetTitle = fbData[1][0];
             wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(targetTitle)}`;
             wikiRes = await fetch(wikiUrl, { headers: { "User-Agent": "SS-AI-StudyGuru/1.0" } });
+          }
+        }
+      } catch {}
+    }
+
+    // If user selected another Wikipedia language (e.g. Arabic, Tamil, Hindi, Urdu) and we currently hold English title, try localized Wikipedia extract
+    if (wikiRes.ok && preferredWikiLang === "en" && directive.wikiLang && directive.wikiLang !== "en") {
+      try {
+        const curData: any = await wikiRes.clone().json();
+        const enTitle = curData?.title || targetTitle;
+        const langLinkUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(enTitle)}&prop=langlinks&lllang=${encodeURIComponent(directive.wikiLang)}&format=json&origin=*`;
+        const llRes = await fetch(langLinkUrl, { headers: { "User-Agent": "SS-AI-StudyGuru/1.0" } });
+        if (llRes.ok) {
+          const llJson: any = await llRes.json();
+          const pages = llJson?.query?.pages || {};
+          const firstPage: any = Object.values(pages)[0];
+          const localizedTitle = firstPage?.langlinks?.[0]?.["*"];
+          if (localizedTitle) {
+            const locSummaryRes = await fetch(
+              `https://${directive.wikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(localizedTitle)}`,
+              { headers: { "User-Agent": "SS-AI-StudyGuru/1.0" } }
+            );
+            if (locSummaryRes.ok) {
+              wikiRes = locSummaryRes;
+              targetTitle = localizedTitle;
+            }
           }
         }
       } catch {}
@@ -375,6 +405,21 @@ ${firstSentence}
 • **मुख्य परिचय:** ${extract}
 • **प्रमुख तथ्य:** यह विषय सामान्य ज्ञान और पाठ्यक्रम के दृष्टिकोण से अत्यंत महत्वपूर्ण है।
 • **परीक्षा युक्ति:** सटीक तथ्यों और मुख्य शब्दों (Key Terms) को रेखांकित करके उत्तर प्रस्तुत करें।`;
+        } else if (language === "english") {
+          return `**Answer:** **${title}** — Verified Reference Summary:
+${firstSentence}
+
+**Explain:**
+• **Core Facts & Overview:** ${extract}
+• **Academic Relevance:** This concept forms a foundational topic across textbook syllabi and competitive examinations.
+• **Exam Tip:** Highlight key definitions, dates, and technical terms clearly under structured headings.`;
+        } else if (language === "arabic") {
+          return `**Answer:** **${title}** — ملخص مرجعي موثّق:
+${firstSentence}
+
+**Explain:**
+• **نظرة عامة وحقائق أساسية:** ${extract}
+• **نصيحة دراسية:** اكتب التعريفات والمصطلحات العلمية بوضوح في نقاط منظمة.`;
         } else {
           return `**Answer:** **${title}** — Complete Knowledge Guide:
 ${firstSentence}
@@ -893,51 +938,157 @@ Sitemap: ${baseUrl}/sitemap.xml
     next();
   });
 
-    // Ultra-HD Studio Voice (TTS) Engine Endpoint
+  // Ultra-HD Studio Voice (TTS) Engine Endpoint (Supports all 14+ Study Guru & Training Languages)
   app.post("/api/tts", async (req, res) => {
     try {
-      const { text, language = "hinglish" } = req.body || {};
+      const { text, language = "hinglish", speechCode } = req.body || {};
       if (!text || typeof text !== "string" || !text.trim()) {
         return res.status(400).json({ error: "Text is required." });
       }
 
-      // Clean text from markdown formatting and asterisks
-      const cleanText = text
-        .replace(/[*#_~`>]/g, "")
+      // Clean text from markdown, LaTeX math, symbols, and URLs for studio-grade speech
+      const sanitized = text
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/https?:\/\/\S+/gi, " ")
+        .replace(/[*#_~`>•|]/g, " ")
+        .replace(/\$\$?/g, " ")
+        .replace(/\\([a-zA-Z]+)/g, " $1 ")
         .replace(/\s+/g, " ")
-        .slice(0, 1000)
         .trim();
 
-      // Map language to proper Google TTS locale
-      let langCode = "ur"; // Urdu default
-      const lowerLang = language.toLowerCase();
-      if (lowerLang.includes("hindi") || lowerLang.includes("hi")) {
-        langCode = "hi";
-      } else if (lowerLang.includes("english") || lowerLang.includes("en")) {
-        langCode = "en-IN";
-      } else if (lowerLang.includes("kashmiri") || lowerLang.includes("urdu") || lowerLang.includes("hinglish")) {
-        langCode = "ur";
+      if (!sanitized) {
+        return res.status(400).json({ error: "Speakable text is empty." });
       }
 
-      const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText.slice(0, 200))}&tl=${langCode}&client=tw-ob`;
+      // Keep each chunk <= 195 chars trimmed cleanly on a word boundary
+      let chunk = sanitized;
+      if (chunk.length > 195) {
+        const sliced = chunk.slice(0, 195);
+        const lastSpace = sliced.lastIndexOf(" ");
+        chunk = (lastSpace > 100 ? sliced.slice(0, lastSpace) : sliced).trim();
+      }
+
+      const lowerLang = String(language || "").toLowerCase();
+      const lowerCode = String(speechCode || "").toLowerCase();
+      const hasArabicScript = /[\u0600-\u06FF]/.test(chunk);
+      const hasDevanagariScript = /[\u0900-\u097F]/.test(chunk);
+
+      // Map requested language / script to the clearest Google Studio TTS voice
+      let langCode = "hi";
+      if (lowerLang.includes("arabic") || lowerCode.startsWith("ar")) {
+        langCode = "ar";
+      } else if (lowerLang.includes("kashmiri") || lowerLang.includes("urdu") || lowerLang.includes("sindhi") || lowerLang.includes("pashto") || lowerCode.startsWith("ur")) {
+        langCode = hasArabicScript ? "ur" : hasDevanagariScript ? "hi" : "hi";
+      } else if (lowerLang.includes("hindi") || lowerCode.startsWith("hi")) {
+        langCode = "hi";
+      } else if (lowerLang.includes("hinglish")) {
+        // Devanagari or Latin Hinglish sounds most natural on Hindi India studio voice; Arabic script uses Urdu
+        langCode = hasArabicScript ? "ur" : "hi";
+      } else if (lowerLang.includes("bengali") || lowerCode.startsWith("bn")) {
+        langCode = "bn";
+      } else if (lowerLang.includes("tamil") || lowerCode.startsWith("ta")) {
+        langCode = "ta";
+      } else if (lowerLang.includes("telugu") || lowerCode.startsWith("te")) {
+        langCode = "te";
+      } else if (lowerLang.includes("gujarati") || lowerCode.startsWith("gu")) {
+        langCode = "gu";
+      } else if (lowerLang.includes("marathi") || lowerCode.startsWith("mr")) {
+        langCode = "mr";
+      } else if (lowerLang.includes("punjabi") || lowerCode.startsWith("pa")) {
+        langCode = "pa";
+      } else if (lowerLang.includes("spanish") || lowerCode.startsWith("es")) {
+        langCode = "es";
+      } else if (lowerLang.includes("german") || lowerCode.startsWith("de")) {
+        langCode = "de";
+      } else if (lowerLang.includes("french") || lowerCode.startsWith("fr")) {
+        langCode = "fr";
+      } else if (lowerLang.includes("english") || lowerCode.startsWith("en")) {
+        langCode = lowerCode === "en-us" || lowerCode === "en-gb" ? lowerCode : "en-IN";
+      } else if (hasArabicScript) {
+        langCode = "ur";
+      } else if (hasDevanagariScript) {
+        langCode = "hi";
+      } else {
+        langCode = "en-IN";
+      }
+
+      const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=${encodeURIComponent(langCode)}&ttsspeed=1&client=tw-ob`;
 
       const response = await fetch(googleTtsUrl, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Referer": "https://translate.google.com/"
         }
       });
 
       if (response.ok) {
         const audioBuffer = await response.arrayBuffer();
-        res.setHeader("Content-Type", "audio/mpeg");
-        res.setHeader("Cache-Control", "public, max-age=86400");
-        return res.send(Buffer.from(audioBuffer));
+        if (audioBuffer.byteLength > 0) {
+          res.setHeader("Content-Type", "audio/mpeg");
+          res.setHeader("Cache-Control", "public, max-age=86400");
+          return res.send(Buffer.from(audioBuffer));
+        }
       }
 
-      return res.status(500).json({ error: "TTS service unavailable", fallback: true });
+      return res.status(502).json({ error: "TTS service unavailable", fallback: true });
     } catch (err: any) {
       console.error("TTS generation error:", err?.message || err);
       return res.status(500).json({ error: "TTS error", fallback: true });
+    }
+  });
+
+  // Multilingual Voice-to-Text Fallback Endpoint (Gemini Audio Transcription for non-SpeechRecognition Browsers)
+  app.post("/api/transcribe-audio", async (req, res) => {
+    try {
+      const { audioBase64, mimeType = "audio/webm", speechCode = "en-IN" } = req.body || {};
+      if (!audioBase64 || typeof audioBase64 !== "string") {
+        return res.status(400).json({ error: "Audio payload is required." });
+      }
+
+      const cleanBase64 = audioBase64.includes(",")
+        ? audioBase64.split(",").pop() || ""
+        : audioBase64;
+      if (!cleanBase64) {
+        return res.status(400).json({ error: "Empty audio data." });
+      }
+
+      const ai = getGenAIForCall();
+      if (!ai) {
+        return res.status(503).json({ error: "Transcription service unavailable." });
+      }
+
+      const safeMime = String(mimeType || "audio/webm").split(";")[0].trim() || "audio/webm";
+      const prompt = `Transcribe the spoken audio accurately word-for-word in its spoken language (locale hint: ${speechCode}). Return ONLY the clean spoken transcript text without timestamps, speaker labels, or quotes. If no clear speech is heard, return an empty string.`;
+
+      let transcript = "";
+      for (const modelName of ["gemini-3.5-transcribe", "gemini-4-hydrogen"]) {
+        try {
+          const response = await ai.models.generateContent({
+            model: modelName,
+            contents: {
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: safeMime,
+                    data: cleanBase64,
+                  },
+                },
+                { text: prompt },
+              ],
+            },
+          });
+          transcript = (response.text || "").trim();
+          if (transcript !== undefined) break;
+        } catch {
+          // Try next model fallback
+        }
+      }
+
+      return res.json({ transcript });
+    } catch (err: any) {
+      console.error("Audio transcribe error:", err?.message || err);
+      return res.status(500).json({ error: "Transcription failed." });
     }
   });
 
@@ -1064,7 +1215,7 @@ Rules:
                 searchRes = await generateWithTimeout(
                   ai.models.generateContent({
                     model: sModel,
-                    contents: query,
+                    contents: wrapQueryWithLanguageLock(query, language),
                     config: searchConfig,
                   }),
                   6000
@@ -1100,6 +1251,7 @@ Rules:
 
       let responseText = "";
       let success = false;
+      const lockedContents = wrapQueryWithLanguageLock(query, language);
 
       for (const modelName of MODELS_FALLBACK) {
         const ai = getGenAIForCall();
@@ -1115,7 +1267,7 @@ Rules:
           const response = await generateWithTimeout(
             ai.models.generateContent({
               model: modelName,
-              contents: query,
+              contents: lockedContents,
               config,
             }),
             22000
@@ -1207,7 +1359,7 @@ Rules:
               try {
                 const streamPromise = ai.models.generateContentStream({
                   model: sModel,
-                  contents: query,
+                  contents: wrapQueryWithLanguageLock(query, language),
                   config: searchConfig,
                 });
                 searchStream = await generateWithTimeout(streamPromise, 6000);
@@ -1249,6 +1401,7 @@ Rules:
 
       let streamStarted = false;
       let accumulatedStreamText = "";
+      const lockedStreamContents = wrapQueryWithLanguageLock(query, language);
 
       for (const modelName of MODELS_FALLBACK) {
         const ai = getGenAIForCall();
@@ -1263,7 +1416,7 @@ Rules:
 
           const responseStreamPromise = ai.models.generateContentStream({
             model: modelName,
-            contents: query,
+            contents: lockedStreamContents,
             config,
           });
 
@@ -1349,10 +1502,10 @@ CRITICAL DOMAIN & SUBJECT AUTO-DETECTION RULES:
    - Real, high-probability exam questions with complete model answers.
    - Practical, memorable mnemonics/memory tricks tailored specifically to this topic.
 
-Target Language: ${language} (crystal clear, student-friendly, and accurate).
+${buildStrictLanguageInstructionBlock(language)}
 Target Exam/Grade Level: ${grade}.
 
-Return ONLY valid JSON adhering strictly to this schema:
+Return ONLY valid JSON adhering strictly to this schema (all field values MUST be written strictly in the Target Language above, regardless of what language the input topic is in):
 {
   "topicTitle": "Exact Topic Name • Detected Subject",
   "quickSummary": "Direct 3-point summary answering the question/topic with exact definitions and facts",
@@ -1381,7 +1534,8 @@ Return ONLY valid JSON adhering strictly to this schema:
   "disclaimer": "S.S AI Study Guru • Verified Revision Sheet"
 }`;
 
-      const prompt = `Generate an authentic, subject-accurate 5-Minute Exam Cheat Sheet for: "${topic}" (Level: ${grade}, Language: ${language}). Respond ONLY with valid JSON.`;
+      const langDirective = getLanguageDirective(language);
+      const prompt = `Generate an authentic, subject-accurate 5-Minute Exam Cheat Sheet for: "${topic}" (Level: ${grade}). CRITICAL: Write EVERY JSON field value strictly in ${langDirective.label} (${langDirective.script}), even if the topic/question was typed in another language. Respond ONLY with valid JSON.`;
 
       let jsonResult: any = null;
 

@@ -1,5 +1,12 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { getApiUrl } from "../utils/apiUrl";
+import { downloadTextFile, printPlainTextDocument } from "../utils/downloadHelper";
+import {
+  speakWithHdVoice,
+  startVoiceListening,
+  stopAllSpeech,
+  stopVoiceListening,
+} from "../utils/voiceHelper";
 import {
   Scale,
   FileText,
@@ -155,69 +162,65 @@ export function CitizenJusticeHub() {
     return cleaned;
   };
 
-  // Auto initialize default legal notice on mount
-  React.useEffect(() => {
+  // Auto initialize default legal notice on mount & clean up audio/mic on unmount
+  useEffect(() => {
     handleGenerateLegalNotice(false);
+    return () => {
+      stopAllSpeech();
+      stopVoiceListening();
+    };
   }, []);
 
-  // Voice speech synthesis
+  // HD Studio Voice speech playback
   const speakAdvice = (text: string) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-
     if (isSpeaking) {
+      stopAllSpeech();
       setIsSpeaking(false);
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    if (selectedLanguage === "urdu" || selectedLanguage === "kashmiri") {
-      utterance.lang = "ur-PK";
-    } else if (selectedLanguage === "hindi") {
-      utterance.lang = "hi-IN";
-    } else {
-      utterance.lang = "en-IN";
-    }
-    utterance.rate = 0.95;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
+    const speechCode =
+      selectedLanguage === "urdu" || selectedLanguage === "kashmiri"
+        ? "ur-PK"
+        : selectedLanguage === "hindi"
+        ? "hi-IN"
+        : "en-IN";
 
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    void speakWithHdVoice({
+      text,
+      language: selectedLanguage,
+      speechCode,
+      rate: 0.96,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
   };
 
-  // Speech Recognition (Web Speech API)
+  // Native Android + Web Speech Recognition
   const toggleListening = () => {
-    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
-      alert("Voice recognition is not supported in this browser. Please type your problem.");
-      return;
-    }
-
     if (isListening) {
+      stopVoiceListening();
       setIsListening(false);
       return;
     }
 
-    try {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = selectedLanguage === "urdu" ? "ur-PK" : selectedLanguage === "hindi" ? "hi-IN" : "en-IN";
+    const speechCode =
+      selectedLanguage === "urdu" || selectedLanguage === "kashmiri"
+        ? "ur-PK"
+        : selectedLanguage === "hindi"
+        ? "hi-IN"
+        : "en-IN";
 
-      recognition.onstart = () => setIsListening(true);
-      recognition.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
+    startVoiceListening({
+      speechCode,
+      onStart: () => setIsListening(true),
+      onResult: (transcript) => {
         setProblemDescription((prev) => (prev ? `${prev} ${transcript}` : transcript));
-        setIsListening(false);
-      };
-      recognition.onerror = () => setIsListening(false);
-      recognition.onend = () => setIsListening(false);
-
-      recognition.start();
-    } catch (e) {
-      setIsListening(false);
-    }
+      },
+      onEnd: () => setIsListening(false),
+      onError: () => setIsListening(false),
+    });
   };
 
   const handleSelectSample = (sample: GrievanceTemplate) => {
@@ -427,7 +430,14 @@ Applicant / Consumer in Person
   };
 
   const handlePrint = () => {
-    window.print();
+    if (!generatedDocument) return;
+    printPlainTextDocument({
+      title: "Citizen Grievance Petition - S.S AI Study Guru",
+      heading: "CITIZEN REPRESENTATION & STATUTORY PETITION",
+      bodyText: generatedDocument,
+      footerText: "Drafted with S.S AI Study Guru · Citizen Justice Suite",
+      stampMargin: stampPaperMode,
+    });
   };
 
   const handleCopy = () => {
@@ -439,13 +449,11 @@ Applicant / Consumer in Person
 
   const handleDownload = () => {
     if (!generatedDocument) return;
-    const blob = new Blob([generatedDocument], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `Citizen_Grievance_Petition_${Date.now()}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+    void downloadTextFile(
+      generatedDocument,
+      `Citizen_Grievance_Petition_${Date.now()}.txt`,
+      "text/plain;charset=utf-8"
+    );
   };
 
   return (

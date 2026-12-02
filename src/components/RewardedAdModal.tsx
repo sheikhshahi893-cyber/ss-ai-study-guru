@@ -26,6 +26,16 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
   const [nativeState, setNativeState] = useState<"idle" | "loading" | "fallback">("idle");
   const isNative = Capacitor.isNativePlatform();
   const rewardedRef = useRef(false);
+  const onRewardEarnedRef = useRef(onRewardEarned);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onRewardEarnedRef.current = onRewardEarned;
+  }, [onRewardEarned]);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -42,13 +52,20 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
         .showRewardVideo(() => {
           if (!cancelled && !rewardedRef.current) {
             rewardedRef.current = true;
-            onRewardEarned();
-            onClose();
+            onCloseRef.current();
+            setTimeout(() => {
+              onRewardEarnedRef.current();
+            }, 80);
           }
         })
         .then((res) => {
           if (!cancelled && !res.success) {
             // Ad failed to load / offline — unlock smoothly so user is never blocked
+            setNativeState("fallback");
+            setIsCompleted(true);
+            setTimeLeft(0);
+          } else if (!cancelled && res.success && !rewardedRef.current) {
+            // Native dialog dismissed before reward event — allow smooth manual unlock fallback
             setNativeState("fallback");
             setIsCompleted(true);
             setTimeLeft(0);
@@ -87,11 +104,14 @@ export const RewardedAdModal: React.FC<RewardedAdModalProps> = ({
   if (!isOpen) return null;
 
   const handleClaim = () => {
+    const trigger = onRewardEarnedRef.current;
+    onCloseRef.current();
     if (!rewardedRef.current) {
       rewardedRef.current = true;
-      onRewardEarned();
+      setTimeout(() => {
+        trigger();
+      }, 60);
     }
-    onClose();
   };
 
   const progressPercent = isCompleted

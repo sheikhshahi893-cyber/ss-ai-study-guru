@@ -38,6 +38,13 @@ import { nativeAdMob } from "../services/admobService";
 import { Printer, Bookmark } from "lucide-react";
 import { addXP } from "../utils/xpManager";
 import { PRIVACY_POLICY_URL } from "../config/links";
+import { downloadImageFromUrl } from "../utils/downloadHelper";
+import {
+  speakWithHdVoice,
+  startVoiceListening,
+  stopAllSpeech,
+  stopVoiceListening,
+} from "../utils/voiceHelper";
 
 interface StudyGuruChatProps {
   currentLang: string;
@@ -99,6 +106,13 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
       chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, loading]);
+
+  useEffect(() => {
+    return () => {
+      stopAllSpeech();
+      stopVoiceListening();
+    };
+  }, []);
 
   const handleSend = async (overrideText?: string) => {
     const textToSend = overrideText !== undefined ? overrideText : inputQuery;
@@ -237,41 +251,25 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
   };
 
   const downloadImage = (url: string, filename: string = "ai-generated-image.jpg") => {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.target = "_blank";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    void downloadImageFromUrl(url, filename);
   };
 
   const handleSpeechInput = () => {
-    if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
-      alert("Voice input is not supported in this browser. Please use keyboard typing.");
+    if (isListening) {
+      stopVoiceListening();
+      setIsListening(false);
       return;
     }
-    try {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      recognition.lang = activeLangObj.speechCode || "en-US";
-      recognition.interimResults = false;
 
-      recognition.onstart = () => setIsListening(true);
-      recognition.onend = () => setIsListening(false);
-      recognition.onerror = () => setIsListening(false);
-      recognition.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        if (transcript) {
-          setInputQuery(transcript);
-        }
-      };
-      recognition.start();
-    } catch (e) {
-      console.warn(e);
-      setIsListening(false);
-    }
+    startVoiceListening({
+      speechCode: activeLangObj.speechCode || "en-IN",
+      onStart: () => setIsListening(true),
+      onResult: (transcript) => {
+        setInputQuery((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      },
+      onEnd: () => setIsListening(false),
+      onError: () => setIsListening(false),
+    });
   };
 
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
@@ -283,62 +281,27 @@ export const StudyGuruChat: React.FC<StudyGuruChatProps> = ({
   };
 
   const speakText = (text: string, msgId?: string) => {
-    if (!("speechSynthesis" in window)) return;
-
     if (speakingMsgId && (msgId === speakingMsgId || !msgId)) {
-      window.speechSynthesis.cancel();
+      stopAllSpeech();
       setSpeakingMsgId(null);
       return;
     }
-
-    window.speechSynthesis.cancel();
-    if (msgId) setSpeakingMsgId(msgId);
 
     const xpRes = addXP(5, "voice");
     setXpToast(`✨ +5 XP! Voice Audio Bonus ${xpRes.leveledUp ? `🎉 LEVEL UP: ${xpRes.newXP.levelTitle}!` : ""}`);
     setTimeout(() => setXpToast(null), 3000);
 
-    // Clean text: strip markdown, symbols, equations and URLs for crystal-clear natural speech
-    const clean = text
-      .replace(/[*#_~`>•-]/g, " ")
-      .replace(/Answer\s*:\s*/gi, "Jawab: ")
-      .replace(/Explain\s*:\s*/gi, "Wazahat: ")
-      .replace(/Scoring \/ Exam Tip\s*:\s*/gi, "Exam Tip: ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const utterance = new SpeechSynthesisUtterance(clean);
-    
-    // Set human natural cadence
-    utterance.rate = 0.96;
-    utterance.pitch = 1.02;
-
-    const voices = window.speechSynthesis.getVoices();
-    const targetCode = (activeLangObj.speechCode || "en-US").toLowerCase();
-
-    // Smart HD Voice Selection Algorithm
-    let bestVoice = voices.find(v => 
-      (v.name.includes("Google") || v.name.includes("Natural") || v.name.includes("Neural")) &&
-      v.lang.toLowerCase().startsWith(targetCode.slice(0, 2))
-    );
-
-    if (!bestVoice) {
-      bestVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetCode.slice(0, 2)));
-    }
-
-    if (!bestVoice && (targetCode.startsWith("ur") || targetCode.startsWith("hi"))) {
-      bestVoice = voices.find(v => v.lang.toLowerCase().includes("hi") || v.lang.toLowerCase().includes("ur"));
-    }
-
-    if (bestVoice) {
-      utterance.voice = bestVoice;
-    }
-    utterance.lang = activeLangObj.speechCode || "en-US";
-
-    utterance.onend = () => setSpeakingMsgId(null);
-    utterance.onerror = () => setSpeakingMsgId(null);
-
-    window.speechSynthesis.speak(utterance);
+    void speakWithHdVoice({
+      text,
+      language: activeLangObj.code || currentLang,
+      speechCode: activeLangObj.speechCode || "en-IN",
+      rate: 0.98,
+      onStart: () => {
+        if (msgId) setSpeakingMsgId(msgId);
+      },
+      onEnd: () => setSpeakingMsgId(null),
+      onError: () => setSpeakingMsgId(null),
+    });
   };
 
   return (

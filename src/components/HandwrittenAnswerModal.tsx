@@ -14,6 +14,7 @@ import {
   Share2,
 } from "lucide-react";
 import { RewardedAdModal } from "./RewardedAdModal";
+import { downloadDataUrlFile, printPlainTextDocument } from "../utils/downloadHelper";
 
 interface HandwrittenAnswerModalProps {
   isOpen: boolean;
@@ -238,17 +239,12 @@ export const HandwrittenAnswerModal: React.FC<HandwrittenAnswerModalProps> = ({
       ctx.fillStyle = "#64748b";
       ctx.fillText("Founder & Academic Head", width - 360, currentY + 28);
 
-      // Download Image file
+      // Download Image file reliably across Web & Android MediaStore
       const dataUrl = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = dataUrl;
       const sanitizedName = (question || "Handwritten_Answer")
         .replace(/[^a-zA-Z0-9]/g, "_")
         .substring(0, 30);
-      a.download = `${sanitizedName}_SS_AI_Study_Guru.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      void downloadDataUrlFile(dataUrl, `${sanitizedName}_SS_AI_Study_Guru.png`);
     } catch (err) {
       console.error("Canvas export error:", err);
     } finally {
@@ -266,8 +262,14 @@ export const HandwrittenAnswerModal: React.FC<HandwrittenAnswerModalProps> = ({
       generateAndDownloadCanvas();
     } else if (pendingAction === "pdf") {
       setTimeout(() => {
-        window.print();
-      }, 300);
+        printPlainTextDocument({
+          title: `${question || "Study Answer"} - S.S AI Study Guru`,
+          heading: "STUDY NOTES & ANSWER SHEET",
+          subheading: question ? `Q: ${question}` : undefined,
+          bodyText: answerText.replace(/\*\*/g, ""),
+          footerText: "Verified by S.S AI Study Guru · Founded by Shahid Ahmad Sheikh",
+        });
+      }, 220);
     }
     setPendingAction(null);
   };

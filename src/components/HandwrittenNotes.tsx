@@ -17,8 +17,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { RewardedAdModal } from "./RewardedAdModal";
-import { Capacitor } from "@capacitor/core";
-import { nativeAdMob } from "../services/admobService";
+import { downloadDataUrlFile, printPlainTextDocument } from "../utils/downloadHelper";
 
 export const HandwrittenNotes: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"textToHandwriting" | "touchCanvas">("textToHandwriting");
@@ -167,7 +166,7 @@ export const HandwrittenNotes: React.FC = () => {
   }, [activeTab]);
 
   // Full HD PNG Exporter using High-DPI Canvas
-  const exportTextToHandwritingCanvas = () => {
+  const exportTextToHandwritingCanvas = async () => {
     setIsGenerating(true);
     try {
       const canvas = document.createElement("canvas");
@@ -328,15 +327,10 @@ export const HandwrittenNotes: React.FC = () => {
       ctx.fillText("Founder & Academic Head", width - 360, currentY + 28);
 
       const dataUrl = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = dataUrl;
       const sanitizedName = (studentQuestion || "Handwritten_Assignment")
         .replace(/[^a-zA-Z0-9]/g, "_")
         .substring(0, 30);
-      a.download = `${sanitizedName}_SS_AI_Study_Guru.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      await downloadDataUrlFile(dataUrl, `${sanitizedName}_SS_AI_Study_Guru.png`);
     } catch (e) {
       console.error(e);
     } finally {
@@ -347,42 +341,44 @@ export const HandwrittenNotes: React.FC = () => {
   const exportTouchCanvasPng = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // Composite drawing onto an opaque white sheet so black ink stays crisp in dark-mode galleries
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = canvas.width;
+    exportCanvas.height = canvas.height;
+    const exportCtx = exportCanvas.getContext("2d");
+    if (exportCtx) {
+      exportCtx.fillStyle = "#ffffff";
+      exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      exportCtx.drawImage(canvas, 0, 0);
+      const dataUrl = exportCanvas.toDataURL("image/png");
+      void downloadDataUrlFile(dataUrl, `Touch_Handwritten_Slate_${Date.now()}.png`);
+      return;
+    }
     const dataUrl = canvas.toDataURL("image/png");
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = "Touch_Handwritten_Slate_SS_AI.png";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    void downloadDataUrlFile(dataUrl, `Touch_Handwritten_Slate_${Date.now()}.png`);
   };
 
   const executeDownloadAction = (action: "png" | "pdf" | "canvasPng") => {
     if (action === "png") {
-      exportTextToHandwritingCanvas();
+      void exportTextToHandwritingCanvas();
     } else if (action === "pdf") {
       setTimeout(() => {
-        window.print();
-      }, 300);
+        printPlainTextDocument({
+          title: `${subjectTitle || "Student Study Notes"} - S.S AI Study Guru`,
+          heading: subjectTitle || "S.S AI STUDY GURU NOTES",
+          subheading: studentQuestion,
+          bodyText: studentAnswer,
+          footerText: "Verified Academic Copy · S.S AI Study Guru (Shahid Ahmad Sheikh)",
+        });
+      }, 220);
     } else if (action === "canvasPng") {
       exportTouchCanvasPng();
     }
     setPendingAction(null);
   };
 
-  const handleTriggerDownload = async (action: "png" | "pdf" | "canvasPng") => {
+  const handleTriggerDownload = (action: "png" | "pdf" | "canvasPng") => {
     setPendingAction(action);
-    // If running inside native Android App (Capacitor), trigger real AdMob rewarded video
-    if (Capacitor.isNativePlatform()) {
-      try {
-        const res = await nativeAdMob.showRewardVideo(() => {
-          executeDownloadAction(action);
-        });
-        if (res.success) return;
-      } catch (err) {
-        console.warn("[AdMob] Native rewarded ad failed, falling back to modal", err);
-      }
-    }
-    // Web or native no-fill fallback
     setShowAdModal(true);
   };
 

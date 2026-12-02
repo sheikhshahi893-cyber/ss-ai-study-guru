@@ -7,6 +7,11 @@ import {
   type AI,
 } from "firebase/ai";
 import { hybridAiApp } from "./firebaseService";
+import {
+  buildStrictLanguageInstructionBlock,
+  getLanguageDirective,
+  wrapQueryWithLanguageLock,
+} from "../data/languageDirectives";
 
 export interface HybridStreamResult {
   handled: boolean;
@@ -53,12 +58,7 @@ Line 1: A direct 1-sentence plain summary answering the core question.
 • **Key Details / Steps / Formula:** [Key facts, law, steps, or formula]
 • **Scoring / Exam Tip:** [High-yield exam tip for full marks]
 
-Language preference: ${language}.
-- If 'hinglish': Use natural Roman Urdu / Hinglish.
-- If 'urdu': Use standard Urdu script (اردو).
-- If 'hindi': Use standard Hindi script (हिन्दी).
-- If 'english': Use clear formal English.
-- If 'kashmiri': Use Kashmiri / Urdu script.`;
+${buildStrictLanguageInstructionBlock(language)}`;
 }
 
 function isConfigOrApiDisabledError(err: unknown): boolean {
@@ -127,7 +127,7 @@ export async function tryHybridInferenceStream(
     });
 
     const streamResult = await model.generateContentStream(
-      query,
+      wrapQueryWithLanguageLock(query, language),
       controller ? { signal: controller.signal } : undefined
     );
 
@@ -244,7 +244,10 @@ export async function tryHybridCheatSheet(
       },
     });
 
-    const prompt = `You are an expert academic tutor creating a 5-Minute Exam Revision & Cheat Sheet in language "${language}" (level hint: "${grade}") for this student question or topic: "${topic}".
+    const langInfo = getLanguageDirective(language);
+    const prompt = `You are an expert academic tutor creating a 5-Minute Exam Revision & Cheat Sheet (level hint: "${grade}") for this student question or topic: "${topic}".
+${buildStrictLanguageInstructionBlock(language)}
+Every JSON field value MUST be written strictly in ${langInfo.label} (${langInfo.script}), even if the topic is written in another language.
 
 STRICT RULES:
 1. Auto-detect the TRUE subject directly from "${topic}" (Physics, Chemistry, Biology, Mathematics, History, Civics/Polity, Computer Science, or Legal/Law) — even if the level is "General Study".

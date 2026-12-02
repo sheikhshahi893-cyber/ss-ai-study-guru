@@ -19,6 +19,13 @@ import {
 import { courtTemplates } from "../data/courtTemplates";
 import { CourtTemplate } from "../types";
 import { RewardedAdModal } from "./RewardedAdModal";
+import {
+  downloadBlobFile,
+  downloadTextFile,
+  escapeHtml,
+  printPlainTextDocument,
+  showDownloadNotice,
+} from "../utils/downloadHelper";
 
 export const CivilCourtPleadings: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>(courtTemplates[0]?.id || "");
@@ -102,96 +109,61 @@ export const CivilCourtPleadings: React.FC = () => {
     const filename = `${(selectedTemplate?.title || "Court_Draft").replace(/[^a-zA-Z0-9]/g, "_")}_S_S_AI_Legal_Hub`;
 
     const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-    <head><meta charset='utf-8'><title>${selectedTemplate?.title}</title>
+    <head><meta charset='utf-8'><title>${escapeHtml(selectedTemplate?.title || "Court Draft")}</title>
     <style>
       body { font-family: 'Times New Roman', Georgia, serif; font-size: 13pt; line-height: 1.7; margin: 1in; color: #000; }
       .court-title { text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 20px; text-transform: uppercase; }
       .case-heading { text-align: center; font-weight: bold; font-size: 13pt; margin-bottom: 20px; text-decoration: underline; }
       p { margin: 6px 0; text-align: justify; }
     </style>
-    </head><body><div class="court-title">${courtName}</div><div class="case-heading">${selectedTemplate?.title}</div>`;
+    </head><body><div class="court-title">${escapeHtml(courtName)}</div><div class="case-heading">${escapeHtml(selectedTemplate?.title || "")}</div>`;
     const formattedBody = text
       .split('\n')
-      .map((line) => `<p>${line || '&nbsp;'}</p>`)
+      .map((line) => `<p>${line ? escapeHtml(line) : '&nbsp;'}</p>`)
       .join('');
     const footer = "</body></html>";
 
     const sourceHTML = header + formattedBody + footer;
     const blob = new Blob([sourceHTML], { type: "application/msword;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${filename}.doc`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void downloadBlobFile(blob, `${filename}.doc`);
   };
 
   const executeDownloadTxt = () => {
     const text = getCustomizedDraft();
     const filename = `${(selectedTemplate?.title || "Court_Draft").replace(/[^a-zA-Z0-9]/g, "_")}_S_S_AI_Legal_Hub.txt`;
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void downloadTextFile(text, filename, "text/plain;charset=utf-8");
   };
 
   const executePrintPdf = () => {
     const text = getCustomizedDraft();
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>${selectedTemplate?.title} - Legal Draft</title>
-          <style>
-            @page { size: A4; margin: 25mm 20mm 20mm 25mm; }
-            body { 
-              font-family: 'Times New Roman', Times, serif; 
-              font-size: 13pt; 
-              line-height: 1.8; 
-              color: #111; 
-              background: #fff;
-              padding: 20px;
-            }
-            .header-box { text-align: center; border-bottom: 2px solid #222; padding-bottom: 12px; margin-bottom: 20px; }
-            .court { font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 6px; }
-            .title { font-weight: bold; font-size: 13pt; text-decoration: underline; margin-bottom: 4px; }
-            .content { white-space: pre-wrap; font-size: 12.5pt; text-align: justify; }
-            .footer-sign { margin-top: 50px; font-size: 10pt; color: #555; text-align: right; border-top: 1px dashed #aaa; padding-top: 10px; }
-          </style>
-        </head>
-        <body>
-          <div class="header-box">
-            <div class="court">${courtName}</div>
-            <div class="title">${selectedTemplate?.title} (${selectedTemplate?.cpcSection})</div>
-          </div>
-          <div class="content">${text}</div>
-          <div class="footer-sign">Generated via S.S AI Study Guru Legal Hub • Counsel: ${advocateName}</div>
-        </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-      }, 400);
-    } else {
-      window.print();
-    }
+    printPlainTextDocument({
+      title: `${selectedTemplate?.title || "Legal Draft"} - Legal Draft`,
+      heading: courtName,
+      subheading: `${selectedTemplate?.title || ""} (${selectedTemplate?.cpcSection || ""})`,
+      bodyText: text,
+      footerText: `Generated via S.S AI Study Guru Legal Hub · Counsel: ${advocateName}`,
+    });
   };
 
-  const handleWhatsAppShare = () => {
-    const text = `*${selectedTemplate?.title}*\n${courtName}\n\n${getCustomizedDraft().slice(0, 1000)}...\n\n_Generated via S.S AI Study Guru & Civil Court Hub_`;
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
+  const handleWhatsAppShare = async () => {
+    const text = `*${selectedTemplate?.title}*\n${courtName}\n\n${getCustomizedDraft().slice(0, 1200)}...\n\n_Generated via S.S AI Study Guru & Civil Court Hub_`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: selectedTemplate?.title || "Civil Court Draft",
+          text,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard copy if share sheet dismissed
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(text);
+      showDownloadNotice("Legal draft copied! Ready to paste in WhatsApp.");
+    } catch {
+      showDownloadNotice("Please use Download Word or Copy button.", true);
+    }
   };
 
   // Trigger 15s Ad before download

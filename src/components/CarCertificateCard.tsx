@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Award, Check, Copy, Download, ShieldCheck } from "lucide-react";
+import { downloadDataUrlFile } from "../utils/downloadHelper";
 
 interface CarCertificateCardProps {
   trackType: "assembly" | "fault_doctor" | "medical_anatomy" | "medical_ward";
@@ -189,10 +190,8 @@ export const CarCertificateCard: React.FC<CarCertificateCardProps> = ({
     ctx.fillText("Issued Globally (Web & Android)", canvas.width - 180, 998);
 
     const dataUrl = canvas.toDataURL("image/png");
-    const link = document.createElement("a");
-    link.download = `${isMedical ? "SS-AI-Medical" : "SS-AI-Automotive"}-Certificate-${verificationId}.png`;
-    link.href = dataUrl;
-    link.click();
+    const fileName = `${isMedical ? "SS-AI-Medical" : "SS-AI-Automotive"}-Certificate-${verificationId}.png`;
+    void downloadDataUrlFile(dataUrl, fileName);
     setDownloaded(true);
     setTimeout(() => setDownloaded(false), 3000);
   };

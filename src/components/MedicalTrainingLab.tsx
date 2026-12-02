@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { speakWithHdVoice, stopAllSpeech } from "../utils/voiceHelper";
 import {
   Activity,
   AlertTriangle,
@@ -131,27 +132,31 @@ export const MedicalTrainingLab: React.FC<MedicalTrainingLabProps> = ({
     }
   };
 
+  useEffect(() => {
+    return () => {
+      stopAllSpeech();
+    };
+  }, []);
+
   const stopSpeech = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
     setIsSpeaking(false);
   };
 
   const speakGuide = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     if (isSpeaking) {
       stopSpeech();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = langMeta.speechCode;
-    utter.rate = 0.95;
-    utter.onend = () => setIsSpeaking(false);
-    utter.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utter);
+    void speakWithHdVoice({
+      text,
+      language: labLang,
+      speechCode: langMeta.speechCode,
+      rate: 0.96,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
   };
 
   // --- ANATOMY BUILDER HANDLERS ---

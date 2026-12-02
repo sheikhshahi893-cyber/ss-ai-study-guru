@@ -26,8 +26,13 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { UserProfile } from "../services/firebaseService";
-import { getApiUrl } from "../utils/apiUrl";
 import { RewardedAdModal } from "./RewardedAdModal";
+import {
+  speakWithHdVoice,
+  startVoiceListening,
+  stopAllSpeech,
+  stopVoiceListening,
+} from "../utils/voiceHelper";
 import { CarAssemblyLab } from "./CarAssemblyLab";
 import { MedicalTrainingLab } from "./MedicalTrainingLab";
 import completeCarImg from "../assets/car-lab/part_complete.webp";
@@ -238,9 +243,7 @@ export const TrainingPortal: React.FC<TrainingPortalProps> = ({
       audioRef.current.pause();
       audioRef.current = null;
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
     setSpeakingTag(null);
   };
 
@@ -251,54 +254,21 @@ export const TrainingPortal: React.FC<TrainingPortalProps> = ({
       return;
     }
     stopAllAudio();
-    setSpeakingTag(tag);
 
-    try {
-      const res = await fetch(getApiUrl("/api/tts"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text.slice(0, 600), language: "english" }),
-      });
-
-      if (res.ok && res.headers.get("content-type")?.includes("audio/")) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        audioRef.current = audio;
-        audio.onended = () => {
-          URL.revokeObjectURL(url);
-          setSpeakingTag(null);
-        };
-        audio.onerror = () => {
-          URL.revokeObjectURL(url);
-          setSpeakingTag(null);
-        };
-        await audio.play();
-        return;
-      }
-    } catch {
-      // Fallback to browser SpeechSynthesis below
-    }
-
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const utter = new SpeechSynthesisUtterance(text.slice(0, 600));
-      utter.lang = "en-IN";
-      utter.rate = 0.94;
-      utter.onend = () => setSpeakingTag(null);
-      utter.onerror = () => setSpeakingTag(null);
-      window.speechSynthesis.speak(utter);
-    } else {
-      setSpeakingTag(null);
-    }
+    await speakWithHdVoice({
+      text,
+      language: "english",
+      speechCode: "en-IN",
+      rate: 0.96,
+      onStart: () => setSpeakingTag(tag),
+      onEnd: () => setSpeakingTag(null),
+      onError: () => setSpeakingTag(null),
+    });
   };
 
   const stopMicListening = () => {
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-      recognitionRef.current = null;
-    }
+    recognitionRef.current = null;
+    stopVoiceListening();
     setIsListening(false);
   };
 
@@ -309,44 +279,21 @@ export const TrainingPortal: React.FC<TrainingPortalProps> = ({
       return;
     }
 
-    const SpeechRec =
-      typeof window !== "undefined"
-        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        : null;
-
-    if (!SpeechRec) {
-      setVoiceNote("Voice mic is not available in this browser view — type your response directly below.");
-      return;
-    }
-
-    try {
-      const rec = new SpeechRec();
-      rec.lang = "en-IN";
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      rec.onstart = () => setIsListening(true);
-      rec.onresult = (event: any) => {
-        const transcript = event?.results?.[0]?.[0]?.transcript || "";
-        if (transcript.trim()) {
-          setAnswerDraft((prev) => (prev.trim() ? `${prev.trim()} ${transcript.trim()}` : transcript.trim()));
-        }
-      };
-      rec.onerror = () => {
+    startVoiceListening({
+      speechCode: "en-IN",
+      onStart: () => setIsListening(true),
+      onResult: (transcript) => {
+        setAnswerDraft((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      },
+      onError: (msg) => {
         setIsListening(false);
-        setVoiceNote("Mic could not capture audio. Please check microphone permission or type below.");
-      };
-      rec.onend = () => {
+        setVoiceNote(msg);
+      },
+      onEnd: () => {
         setIsListening(false);
         recognitionRef.current = null;
-      };
-
-      recognitionRef.current = rec;
-      rec.start();
-    } catch {
-      setIsListening(false);
-      setVoiceNote("Could not start microphone — you can type your spoken answer directly below.");
-    }
+      },
+    });
   };
 
   const handleStartSession = async () => {

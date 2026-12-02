@@ -1,6 +1,11 @@
 // S.S AI Study Guru - Fast & Accurate Knowledge Engine
 import { tryHybridInferenceStream } from "../services/hybridAiService";
 import { getApiUrl } from "./apiUrl";
+import {
+  getLocalizedGreetingResponse,
+  getLocalizedOfflineFallback,
+  getLocalizedOwnerResponse,
+} from "../data/languageDirectives";
 
 export function getFallbackAnswer(query: string, language: string = "hinglish", mode: string = "guru"): string {
   const lower = query.toLowerCase().trim();
@@ -35,34 +40,7 @@ export function getFallbackAnswer(query: string, language: string = "hinglish", 
     lower.includes("किसने बनाया") ||
     lower.includes("मालिक")
   ) {
-    if (isUrdu || lower.includes("کس نے") || lower.includes("مالک") || lower.includes("بانی")) {
-      return `**Answer:** **S.S AI Study Guru** کے بانی اور اونر (Founder & Owner) **شاہد احمد شیخ (SHAHID AHMAD SHEIKH)** ہیں۔
-
-**Explain:**
-
-• **بانی و خالق (Founder & Creator):** جناب **شاہد احمد شیخ (SHAHID AHMAD SHEIKH)**۔
-• **پلیٹ فارم کا نام:** S.S AI Study Guru & Civil Court Hub.
-• **شاہد احمد شیخ کا مشن:** کشمیر اور پوری دنیا کے طلبہ کو تمام مضامین (ریاضی، سائنس، قانون، BNS/Civil Pleadings، انگریزی اور جنرل نالج) کی اعلیٰ ترین تعلیم اور فوری حل مفت و آسان انداز میں فراہم کرنا۔
-• **خصوصی خصوصیات:** 5-Minute Exam Cheat Sheets، Civil Court Pleadings، اور اسٹیپ بائی اسٹیپ تعلیمی گائیڈنس۔`;
-    } else if (isHindi || lower.includes("किसने") || lower.includes("मालिक")) {
-      return `**Answer:** **S.S AI Study Guru** के संस्थापक और ओनर (Founder & Owner) **शाहिद अहमद शेख (SHAHID AHMAD SHEIKH)** हैं।
-
-**Explain:**
-
-• **संस्थापक और निर्माता (Founder & Creator):** **शाहिद अहमद शेख (SHAHID AHMAD SHEIKH)**।
-• **प्लेटफॉर्म का नाम:** S.S AI Study Guru & Civil Court Hub.
-• **मिशन:** छात्रों को गणित, विज्ञान, कानून (BNS & Civil Court Pleadings), अंग्रेजी और सामान्य ज्ञान को सबसे आसान और सटीक तरीके से सिखाना।
-• **विशेष टूल्स:** 5-Minute Exam Cheat Sheets, सिविल कोर्ट लीगल ड्राफ्टिंग और स्टेप-बाय-स्टेप प्रॉब्लम सॉल्विंग।`;
-    } else {
-      return `**Answer:** **S.S AI Study Guru** ke Founder aur Owner **SHAHID AHMAD SHEIKH** hain.
-
-**Explain:**
-
-• **Founder & Creator:** **SHAHID AHMAD SHEIKH**
-• **Platform Name:** S.S AI Study Guru & Civil Court Legal Hub
-• **Mission by Shahid Ahmad Sheikh:** Students ko Maths, Physics, Chemistry, Biology, Law (BNS & Civil Court Pleadings), English aur General Knowledge bilkul aasan aur accurate andaz mein sikhana.
-• **Special Features:** 5-Minute Visual Cheat Sheets, Civil Pleadings, Step-by-Step Homework & Exam Solutions.`;
-    }
+    return getLocalizedOwnerResponse(language);
   }
 
   // 01. Greetings & Well-being
@@ -72,18 +50,7 @@ export function getFallbackAnswer(query: string, language: string = "hinglish", 
     lower.includes("how are you") ||
     lower.includes("kya haal") ||
     lower.includes("کیسے ہو") ||
-    lower.includes("कैसे हो")
-  ) {
-    return `**Answer:** Main bilkul theek aur fresh hoon! Aap batayein, aaj padhai mein kis topic par madad chahiye?
-
-**Explain:**
-
-• **24/7 Available:** Main hamesha aapke study sawaalat solve karne ke liye tayyar hoon.
-• **Subjects:** Aap Science, Maths, Law, History ya kisi bhi subject ka question pooch sakte hain.`;
-  }
-
-  // 01. Greetings & Well-being (Handles: "Hi", "Hii", "Hiii", "Hey", "Hello", "Salam", "Assalam", "Namaste", "Kaise ho", "Kese ho", etc.)
-  if (
+    lower.includes("कैसे हो") ||
     lower === "hi" ||
     lower === "hii" ||
     lower === "hiii" ||
@@ -102,40 +69,7 @@ export function getFallbackAnswer(query: string, language: string = "hinglish", 
     lower.includes("سلام") ||
     lower.includes("नमस्ते")
   ) {
-    if (isUrdu || lower.includes("سلام")) {
-      return `**Answer:** وعلیکم السلام ورحمۃ اللہ! **S.S AI Study Guru** میں آپ کا پرخلوص خیر مقدم ہے۔
-
-**Explain:**
-
-• **میرا تعارف:** میں آپ کا پرسنل اسٹڈی و لیگل اسسٹنٹ ہوں، جسے **شاہد احمد شیخ (SHAHID AHMAD SHEIKH)** نے ڈیزائن کیا ہے۔
-• **میں کس چیز میں مدد کر سکتا ہوں:**
-  - سائنس، ریاضی، فزکس، کیمسٹری اور بیالوجی
-  - قانون (BNS، سول کورٹ Pleadings اور عدالتی قوانین)
-  - جنرل نالج، کمپیوٹر اور ہوم ورک کے فوری حل
-• **شروع کریں:** آپ اپنا کوئی بھی سوال نیچے لکھیں، میں فوری اور آسان حل فراہم کروں گا!`;
-    } else if (isHindi || lower.includes("नमस्ते")) {
-      return `**Answer:** नमस्ते! **S.S AI Study Guru** में आपका बहुत-बहुत स्वागत है।
-
-**Explain:**
-
-• **मेरा परिचय:** मैं आपका पर्सनल AI स्टडी असिस्टेंट हूँ, जिसे **शाहिद अहमद शेख (SHAHID AHMAD SHEIKH)** ने बनाया है।
-• **उपलब्ध सहायता:**
-  - गणित, विज्ञान (Physics, Chemistry, Biology)
-  - कानूनी जानकारी (BNS, सिविल कोर्ट ड्राफ्टिंग)
-  - सामान्य ज्ञान और प्रतियोगी परीक्षाओं की तैयारी
-• **शुरुआत करें:** आप अपना कोई भी सवाल या टॉपिक नीचे पूछ सकते हैं!`;
-    } else {
-      return `**Answer:** Hello & Welcome! Main **S.S AI Study Guru** hoon. Main aapki padhai ya sawaal mein kis tarah madad karoon?
-
-**Explain:**
-
-• **Created By:** Designed & Founded by **SHAHID AHMAD SHEIKH**.
-• **Mere Capabilities:**
-  - **Maths & Science:** Step-by-step calculations, physics, chemistry & biology concepts.
-  - **Law & Court:** BNS, Civil Court Pleadings aur Legal Drafting.
-  - **Exams & GK:** Rapid 5-Minute Cheat Sheets aur authentic answers.
-• **Start Learning:** Niche box mein apna sawaal, calculation ya topic type karein!`;
-    }
+    return getLocalizedGreetingResponse(language);
   }
 
   // 02. Creator / Founder
@@ -147,12 +81,7 @@ export function getFallbackAnswer(query: string, language: string = "hinglish", 
     lower.includes("banane wala") ||
     lower.includes("کس نے بنایا")
   ) {
-    return `**Answer:** S.S AI Study Guru ke Creator aur Founder **SHAHID AHMAD SHEIKH** hain.
-
-**Explain:**
-
-• **Vision:** Har student ko aasan zaban mein bina kisi mushkil ke fast aur authentic study guidance provide karna.
-• **Platform:** Yeh app legal drafting, exams revision aur AI study learning ke liye banayi gayi hai.`;
+    return getLocalizedOwnerResponse(language);
   }
 
   // 00. Leaders, Prime Ministers, Presidents & National Figures (Solves "Bharat ke pehle Prime Minister kaun the", etc.)
@@ -2220,26 +2149,7 @@ Kashmir mein chai sirf aik drink nahi balki rooz-marrah culture aur mehmaan-nawa
     }
   }
 
-  if (isUrdu || /[\u0600-\u06FF]/.test(query)) {
-    return `**Answer:** سوال **"${cleanQ}"** کے متعلق تفصیلی تعلیمی رہنمائی:
-
-**Explain:**
-• **بنیادی نکتہ:** اس موضوع کے بنیادی درسی اصول اور حقائق کو اچھے طریقے سے سمجھنا ضروری ہے۔
-• **مطالعہ کی سہولت:** اس موضوع سے متعلق مزید تفصیل یا ریاضی فارمولے کے لیے آپ واضح سوال لکھ سکتے ہیں یا **"5-Min Cheat Sheet"** استعمال کر سکتے ہیں۔`;
-  } else if (isHindi || /[\u0900-\u097F]/.test(query)) {
-    return `**Answer:** प्रश्न **"${cleanQ}"** के संबंध में सटीक अध्ययन मार्गदर्शन:
-
-**Explain:**
-• **मुख्य तथ्य:** इस विषय को पाठ्यक्रम और सामान्य ज्ञान के प्रामाणिक संदर्भों के अनुसार समझें।
-• **सहायता:** विस्तृत अध्ययन या फॉर्मूलों के लिए आप ऊपर दिए गए **"5-Min Cheat Sheet"** टूल का भी उपयोग कर सकते हैं।`;
-  }
-
-  // Hinglish / English Default (Clean & Helpful)
-  return `**Answer:** **"${cleanQ}"** ke mutalliq comprehensive study & knowledge guide:
-
-**Explain:**
-• **Core Knowledge:** Is topic ke mutalliq factual aur textbook reference ko step-by-step yaad rakhein.
-• **Study Assistance:** Kisi bhi specific detail ya formula ke liye aap specific query likh sakte hain ya **"5-Min Cheat Sheet"** use kar sakte hain.`;
+  return getLocalizedOfflineFallback(cleanQ, language);
 }
 
 export async function streamStudyGuru(
